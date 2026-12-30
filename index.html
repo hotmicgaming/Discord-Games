@@ -1,1 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Community Game Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        slateDark: '#121619',
+                        slateCard: '#1A2026',
+                        slateBorder: '#2A333D',
+                        brandOrange: '#FF8422',
+                        brandRed: '#FF1C25',
+                        brandGold: '#FCBC45',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .btn-tactile {
+            transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: scale(0.96);
+        }
 
+        /* Battleship Grids & Layers */
+        .bs-board-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .bs-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            aspect-ratio: 1 / 1;
+            gap: 2px;
+            background-color: #0D1216;
+            border-radius: 0.75rem;
+            padding: 2px;
+            position: relative;
+            z-index: 1;
+        }
+        .bs-cell {
+            background: linear-gradient(145deg, #162636, #101C28);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .bs-cell:hover {
+            background: #213A52;
+        }
+        .bs-ships-layer, .bs-effects-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        .bs-ships-layer { z-index: 2; }
+        .bs-effects-layer {
+            z-index: 3;
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 2px;
+            padding: 2px;
+        }
+        .bs-ship-overlay {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+        }
+        .bs-ship-overlay.preview-valid svg { opacity: 0.75; filter: drop-shadow(0 0 6px #FCBC45); }
+        .bs-ship-overlay.preview-invalid svg { opacity: 0.65; filter: drop-shadow(0 0 6px #FF1C25) hue-rotate(-30deg); }
+        .bs-ship-overlay.sunk svg { filter: grayscale(0.6) brightness(0.65) drop-shadow(0 0 8px rgba(255,28,37,0.8)); }
+
+        .bs-effect-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bs-hit-marker {
+            width: 68%;
+            height: 68%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #FCBC45 0%, #FF8422 40%, #FF1C25 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(255, 28, 37, 0.9);
+            animation: popIn 0.25s ease-out;
+        }
+        .bs-miss-marker {
+            width: 34%;
+            height: 34%;
+            border-radius: 9999px;
+            background-color: rgba(148, 163, 184, 0.75);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+            animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.2); opacity: 0; }
+            70% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Connect Four Grid */
+        .c4-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 8px;
+            aspect-ratio: 7 / 6;
+        }
+        .c4-slot {
+            background-color: #1A2026;
+            border-radius: 9999px;
+            position: relative;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.65);
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .c4-disc {
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
+            animation: dropIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .c4-disc.p1 {
+            background: radial-gradient(circle at 30% 30%, #FF9B4E, #FF8422 60%, #C2590B);
+            box-shadow: inset 0 -3px 6px rgba(0,0,0,0.35);
+        }
+        .c4-disc.p2 {
+            background: radial-gradient(circle at 30% 30%, #FFE082, #FCBC45 60%, #B8800C);
+            box-shadow: inset 0 -3px 6px rgba(0,0,0,0.35);
+        }
+        .c4-disc.win {
+            animation: winPulse 0.9s infinite alternate;
+            border: 3px solid #FFFFFF;
+        }
+        @keyframes dropIn {
+            0% { transform: translateY(-220%); opacity: 0.8; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes winPulse {
+            from { transform: scale(1); filter: brightness(1); }
+            to { transform: scale(1.06); filter: brightness(1.3); }
+        }
+
+        /* Toast */
+        #toast {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-slateBorder bg-slateCard/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brandOrange to-brandRed flex items-center justify-center shadow-lg">
+                    <span class="text-xl">🎮</span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">Discord Community Game Hub</h1>
+                    <p class="text-xs text-gray-400">Battleship • Connect Four • Word Guess</p>
+                </div>
+            </div>
+
+            <!-- Game Tabs -->
+            <nav class="flex items-center gap-1.5 bg-slateDark p-1 rounded-xl border border-slateBorder">
+                <button data-tab="battleship" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-brandOrange text-slateDark">
+                    🚢 Battleship
+                </button>
+                <button data-tab="connect4" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
+                    🔴 Connect Four
+                </button>
+                <button data-tab="wordguess" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
+                    🔤 Word Guess
+                </button>
+            </nav>
+
+            <!-- Sound Toggle -->
+            <button id="sound-toggle" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white flex items-center gap-1.5">
+                <span id="sound-icon">🔊</span> <span id="sound-label">SFX On</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== BATTLESHIP SECTION ==================== -->
+        <section id="tab-battleship" class="game-section">
+            <!-- Top Bar Controls -->
+            <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="bs-status" class="text-sm sm:text-base font-extrabold text-brandGold">Phase: Place Your Fleet!</div>
+                    <div id="bs-substatus" class="text-xs text-gray-400">Select a ship below, press <kbd class="px-1.5 py-0.5 bg-slateDark rounded border border-slateBorder text-gray-200">R</kbd> to rotate, or randomize.</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="bs-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-brandOrange">
+                        <option value="ai">vs AI Bot</option>
+                        <option value="pvp">2P Pass &amp; Play</option>
+                    </select>
+                    <button id="bs-rotate-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-200 hover:border-brandOrange">
+                        ↻ Rotate (H)
+                    </button>
+                    <button id="bs-random-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-200 hover:border-brandGold">
+                        🎲 Randomize
+                    </button>
+                    <button id="bs-start-btn" class="btn-tactile px-4 py-1.5 rounded-xl bg-brandOrange hover:bg-orange-500 text-xs font-extrabold text-slateDark disabled:opacity-40" disabled>
+                        ⚔️ Start Battle
+                    </button>
+                    <button id="bs-copy-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">
+                        📋 Copy Grid
+                    </button>
+                    <button id="bs-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fleet Selector Bar -->
+            <div id="bs-fleet-bar" class="bg-slateCard border border-slateBorder rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-center gap-2.5"></div>
+
+            <!-- Dual Grids -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Left Grid (Your Fleet) -->
+                <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 id="bs-own-title" class="font-bold text-white flex items-center gap-2">
+                            <span class="text-brandOrange">🛡️</span> Your Fleet
+                        </h3>
+                        <span id="bs-own-ships-left" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slateDark border border-slateBorder text-gray-300">0/5 placed</span>
+                    </div>
+                    <div class="bs-board-wrap bg-slateDark p-2 rounded-xl border border-slateBorder">
+                        <div class="grid grid-cols-[20px_1fr] gap-1 items-center">
+                            <div></div>
+                            <div class="grid grid-cols-10 text-[10px] font-mono font-bold text-gray-400 text-center">
+                                <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span>
+                            </div>
+                            <div class="grid grid-rows-10 text-[10px] font-mono font-bold text-gray-400 text-center h-full items-center">
+                                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+                            </div>
+                            <div class="relative">
+                                <div id="bs-own-grid" class="bs-grid"></div>
+                                <div id="bs-own-ships-layer" class="bs-ships-layer"></div>
+                                <div id="bs-preview-layer" class="bs-ships-layer"></div>
+                                <div id="bs-own-effects-layer" class="bs-effects-layer"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="bs-own-tracker" class="flex flex-wrap gap-1.5 mt-3 justify-center"></div>
+                </div>
+
+                <!-- Right Grid (Enemy Waters) -->
+                <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 id="bs-target-title" class="font-bold text-white flex items-center gap-2">
+                            <span class="text-brandRed">🎯</span> Enemy Waters
+                        </h3>
+                        <span id="bs-target-ships-left" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slateDark border border-slateBorder text-gray-300">5/5 afloat</span>
+                    </div>
+                    <div class="bs-board-wrap bg-slateDark p-2 rounded-xl border border-slateBorder">
+                        <div class="grid grid-cols-[20px_1fr] gap-1 items-center">
+                            <div></div>
+                            <div class="grid grid-cols-10 text-[10px] font-mono font-bold text-gray-400 text-center">
+                                <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span>
+                            </div>
+                            <div class="grid grid-rows-10 text-[10px] font-mono font-bold text-gray-400 text-center h-full items-center">
+                                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+                            </div>
+                            <div class="relative">
+                                <div id="bs-target-grid" class="bs-grid"></div>
+                                <div id="bs-target-ships-layer" class="bs-ships-layer"></div>
+                                <div id="bs-target-effects-layer" class="bs-effects-layer"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="bs-target-tracker" class="flex flex-wrap gap-1.5 mt-3 justify-center"></div>
+                </div>
+            </div>
+
+            <!-- Discord Chat Coordinate Input for Battleship -->
+            <div class="mt-4 bg-slateCard border border-slateBorder rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-center gap-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-brandOrange">💬 Chat Move:</span>
+                <input id="bs-chat-input" type="text" maxlength="4" placeholder="e.g. A5 or J10" class="w-32 bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-sm font-mono uppercase text-white focus:outline-none focus:border-brandOrange text-center">
+                <button id="bs-chat-fire-btn" class="btn-tactile px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brandRed hover:bg-red-500 text-white">
+                    Fire!
+                </button>
+                <span class="text-xs text-gray-400">Type a coordinate from Discord chat to fire on Enemy Waters.</span>
+            </div>
+        </section>
+
+        <!-- ==================== CONNECT FOUR SECTION ==================== -->
+        <section id="tab-connect4" class="game-section hidden">
+            <div class="max-w-2xl mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="c4-status" class="text-base font-extrabold text-brandOrange">Player 1's Turn (Orange)</div>
+                    <div id="c4-score" class="text-xs text-gray-400 font-mono">Score — P1: 0 | P2/AI: 0 | Draws: 0</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="c4-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-brandGold">
+                        <option value="pvp">2P Pass &amp; Play</option>
+                        <option value="easy">vs AI (Easy)</option>
+                        <option value="medium">vs AI (Medium)</option>
+                    </select>
+                    <button id="c4-copy-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">
+                        📋 Copy Board
+                    </button>
+                    <button id="c4-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">
+                        🔄 New Game
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connect 4 Board Wrapper -->
+            <div class="max-w-lg mx-auto bg-slateCard border-2 border-slateBorder p-3 sm:p-5 rounded-3xl shadow-2xl">
+                <div id="c4-col-buttons" class="grid grid-cols-7 gap-1.5 mb-2"></div>
+                <div id="c4-board" class="c4-grid bg-[#0B0E11] p-2.5 rounded-2xl border border-slateBorder"></div>
+            </div>
+
+            <!-- Discord Chat Column Input for Connect Four -->
+            <div class="max-w-lg mx-auto mt-4 bg-slateCard border border-slateBorder rounded-2xl p-3 flex flex-wrap items-center justify-center gap-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-brandGold">💬 Chat Move:</span>
+                <input id="c4-chat-input" type="text" maxlength="1" placeholder="1-7" class="w-20 bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-brandGold text-center">
+                <button id="c4-chat-drop-btn" class="btn-tactile px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brandGold hover:bg-yellow-400 text-slateDark">
+                    Drop Disc
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== WORD GUESS SECTION ==================== -->
+        <section id="tab-wordguess" class="game-section hidden">
+            <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="hm-status" class="text-base font-extrabold text-brandGold">Guess the Community Word!</div>
+                    <div id="hm-meta" class="text-xs text-gray-400 font-mono">Streak: 0 | Lives: 6/6</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="hm-category" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-brandOrange">
+                        <option value="Gaming">🎮 Gaming</option>
+                        <option value="Music">🎵 Music</option>
+                        <option value="Pop Culture">🎬 Pop Culture</option>
+                    </select>
+                    <button id="hm-copy-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">
+                        📋 Copy Status
+                    </button>
+                    <button id="hm-new-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-brandOrange hover:bg-orange-500 text-xs font-extrabold text-slateDark">
+                        🔄 New Word
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mod Secret Word Bar -->
+            <div class="bg-slateCard border border-slateBorder rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-center gap-2.5">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">🔒 Mod Secret Word:</span>
+                <input id="hm-custom-word" type="password" placeholder="Hidden word..." class="w-40 bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-brandOrange">
+                <input id="hm-custom-hint" type="text" placeholder="Optional hint..." class="w-44 bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-brandOrange">
+                <button id="hm-custom-start-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-brandOrange text-xs font-bold text-brandOrange hover:bg-brandOrange hover:text-slateDark">
+                    Launch Secret Word
+                </button>
+            </div>
+
+            <!-- Gallows + Word Display -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- SVG Gallows -->
+                <div class="bg-slateCard border border-slateBorder rounded-2xl p-5 flex items-center justify-center">
+                    <svg id="hm-svg" viewBox="0 0 180 200" class="w-44 h-48 stroke-gray-300 fill-none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Base Gallows -->
+                        <line x1="20" y1="185" x2="110" y2="185" stroke="#475569"/>
+                        <line x1="55" y1="185" x2="55" y2="20" stroke="#475569"/>
+                        <line x1="55" y1="20" x2="125" y2="20" stroke="#475569"/>
+                        <line x1="125" y1="20" x2="125" y2="42" stroke="#FF8422"/>
+                        <!-- Body Parts -->
+                        <circle id="hm-part-1" cx="125" cy="58" r="16" class="hidden stroke-brandGold"/>
+                        <line id="hm-part-2" x1="125" y1="74" x2="125" y2="122" class="hidden stroke-brandGold"/>
+                        <line id="hm-part-3" x1="125" y1="88" x2="100" y2="108" class="hidden stroke-brandOrange"/>
+                        <line id="hm-part-4" x1="125" y1="88" x2="150" y2="108" class="hidden stroke-brandOrange"/>
+                        <line id="hm-part-5" x1="125" y1="122" x2="102" y2="158" class="hidden stroke-brandRed"/>
+                        <line id="hm-part-6" x1="125" y1="122" x2="148" y2="158" class="hidden stroke-brandRed"/>
+                    </svg>
+                </div>
+
+                <!-- Word & Keyboard -->
+                <div class="md:col-span-2 bg-slateCard border border-slateBorder rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="text-center mb-5">
+                        <div id="hm-hint" class="text-xs font-bold uppercase tracking-widest text-brandOrange mb-3">Hint: Gaming Term</div>
+                        <div id="hm-word-display" class="flex flex-wrap justify-center gap-2 sm:gap-3 text-2xl sm:text-4xl font-black tracking-widest min-h-[3.5rem] items-center"></div>
+                    </div>
+
+                    <div id="hm-keyboard" class="flex flex-wrap justify-center gap-1.5 sm:gap-2 max-w-2xl mx-auto"></div>
+
+                    <!-- Discord Chat Letter Input for Word Guess -->
+                    <div class="mt-5 pt-4 border-t border-slateBorder flex flex-wrap items-center justify-center gap-2.5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brandOrange">💬 Chat Guess:</span>
+                        <input id="hm-chat-input" type="text" maxlength="12" placeholder="Letter (e.g. E)" class="w-32 bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-sm font-mono uppercase text-white focus:outline-none focus:border-brandOrange text-center">
+                        <button id="hm-chat-guess-btn" class="btn-tactile px-4 py-1.5 rounded-xl text-xs font-extrabold bg-brandOrange hover:bg-orange-500 text-slateDark">
+                            Register Letter
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl opacity-0 pointer-events-none translate-y-2 bg-brandOrange text-slateDark"></div>
+
+    <script>
+        /* ==================== SOUND ENGINE (Web Audio API) ==================== */
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() {
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.connect(g);
+                    g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'hit') {
+                        o.type = 'sawtooth';
+                        o.frequency.setValueAtTime(160, now);
+                        o.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+                        g.gain.setValueAtTime(0.18, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        o.start(now); o.stop(now + 0.27);
+                    } else if (type === 'miss') {
+                        o.type = 'sine';
+                        o.frequency.setValueAtTime(300, now);
+                        o.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        o.start(now); o.stop(now + 0.16);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl transition-all ${
+                type === 'error' ? 'bg-brandRed text-white' : 'bg-brandOrange text-slateDark'
+            } opacity-100 translate-y-0`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+            }, 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied for Discord!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch (e) {
+                showToast('Could not copy automatically', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* ==================== TAB SWITCHING ==================== */
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.onclick = () => {
+                Sound.play('click');
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white';
+                });
+                btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-brandOrange text-slateDark';
+                document.querySelectorAll('.game-section').forEach(sec => sec.classList.add('hidden'));
+                document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+            };
+        });
+
+        /* ==================== 1. BATTLESHIP (SVG SHIPS + LABELED GRIDS) ==================== */
+        const SHIPS_DEF = [
+            { id: 'carrier', name: 'Carrier', size: 5, color: '#64748B' },
+            { id: 'battleship', name: 'Battleship', size: 4, color: '#475569' },
+            { id: 'cruiser', name: 'Cruiser', size: 3, color: '#64748B' },
+            { id: 'sub', name: 'Submarine', size: 3, color: '#334155' },
+            { id: 'destroyer', name: 'Destroyer', size: 2, color: '#94A3B8' }
+        ];
+
+        function getShipSVG(id, horizontal = true) {
+            const svgs = {
+                carrier: `<svg viewBox="0 0 200 40" preserveAspectRatio="none" class="w-full h-full">
+                    <path d="M6,10 L178,3 L194,9 L197,20 L194,31 L178,37 L6,30 L2,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
+                    <path d="M12,13 L182,7 L190,14 L190,26 L182,33 L12,27 Z" fill="#1E293B"/>
+                    <!-- Angled Runway & Markings -->
+                    <line x1="16" y1="22" x2="176" y2="11" stroke="#FCBC45" stroke-width="1.8" stroke-dasharray="8,5"/>
+                    <line x1="16" y1="25" x2="170" y2="14" stroke="#E2E8F0" stroke-width="1" opacity="0.6"/>
+                    <rect x="174" y="10" width="4" height="12" fill="#FFFFFF" opacity="0.7" transform="rotate(-4 176 16)"/>
+                    <!-- Island Superstructure & Radar -->
+                    <rect x="74" y="25" width="38" height="9" rx="2" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+                    <rect x="82" y="27" width="12" height="5" rx="1" fill="#0F172A"/>
+                    <line x1="99" y1="29.5" x2="107" y2="29.5" stroke="#FCBC45" stroke-width="1.5"/>
+                    <!-- Parked Fighter Jets -->
+                    <path d="M36,12 L44,10 L42,13 L45,15 L36,14 Z" fill="#94A3B8"/>
+                    <path d="M52,11 L60,9 L58,12 L61,14 L52,13 Z" fill="#CBD5E1"/>
+                    <path d="M126,23 L135,21 L132,24 L135,27 L126,25 Z" fill="#FF8422"/>
+                    <path d="M144,23 L153,21 L150,24 L153,27 L144,25 Z" fill="#94A3B8"/>
+                    <!-- Stern Elevator -->
+                    <rect x="15" y="14" width="10" height="12" fill="#334155" stroke="#64748B" stroke-width="1"/>
+                </svg>`,
+                battleship: `<svg viewBox="0 0 160 40" preserveAspectRatio="none" class="w-full h-full">
+                    <path d="M5,20 Q24,4 66,5 L138,7 Q155,12 157,20 Q155,28 138,33 L66,35 Q24,36 5,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
+                    <!-- Teak-style Inner Deck -->
+                    <path d="M14,20 Q30,8 66,9 L134,11 Q147,15 148,20 Q147,25 134,29 L66,31 Q30,32 14,20 Z" fill="#1E293B"/>
+                    <!-- Mid Superstructure & Dual Funnels -->
+                    <rect x="58" y="11" width="44" height="18" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+                    <rect x="70" y="14" width="14" height="12" rx="2" fill="#64748B" stroke="#E2E8F0" stroke-width="0.8"/>
+                    <circle cx="91" cy="20" r="3.5" fill="#0F172A" stroke="#FF8422" stroke-width="1"/>
+                    <!-- Fore Turret A (Triple Barrel) -->
+                    <circle cx="44" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <line x1="25" y1="17.5" x2="40" y2="17.5" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <line x1="24" y1="20" x2="40" y2="20" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <line x1="25" y1="22.5" x2="40" y2="22.5" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <!-- Aft Turret B (Triple Barrel) -->
+                    <circle cx="116" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <line x1="120" y1="17.5" x2="136" y2="17.5" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <line x1="120" y1="20" x2="137" y2="20" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <line x1="120" y1="22.5" x2="136" y2="22.5" stroke="#E2E8F0" stroke-width="1.4"/>
+                    <!-- Secondary Flank Guns -->
+                    <circle cx="65" cy="9" r="2" fill="#94A3B8"/>
+                    <circle cx="65" cy="31" r="2" fill="#94A3B8"/>
+                    <circle cx="95" cy="9" r="2" fill="#94A3B8"/>
+                    <circle cx="95" cy="31" r="2" fill="#94A3B8"/>
+                </svg>`,
+                cruiser: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" class="w-full h-full">
+                    <path d="M4,20 Q22,7 54,7 L106,10 L115,20 L106,30 L54,33 Q22,33 4,20 Z" fill="#475569" stroke="#94A3B8" stroke-width="1.6"/>
+                    <path d="M12,20 Q26,11 54,11 L102,13 L108,20 L102,27 L54,29 Q26,29 12,20 Z" fill="#1E293B"/>
+                    <!-- Forward Missile Cells -->
+                    <rect x="28" y="14" width="12" height="12" rx="1" fill="#334155" stroke="#64748B" stroke-width="1"/>
+                    <line x1="34" y1="14" x2="34" y2="26" stroke="#64748B" stroke-width="0.8"/>
+                    <line x1="28" y1="20" x2="40" y2="20" stroke="#64748B" stroke-width="0.8"/>
+                    <!-- Bridge & Radar Array -->
+                    <rect x="46" y="12" width="32" height="16" rx="3" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+                    <rect x="52" y="15" width="10" height="10" rx="2" fill="#0F172A"/>
+                    <line x1="68" y1="16" x2="68" y2="24" stroke="#FCBC45" stroke-width="2"/>
+                    <!-- Fore Deck Gun -->
+                    <circle cx="19" cy="20" r="3.5" fill="#94A3B8"/>
+                    <line x1="10" y1="20" x2="17" y2="20" stroke="#F8FAFC" stroke-width="1.6"/>
+                    <!-- Stern Helipad -->
+                    <circle cx="95" cy="20" r="6.5" fill="#334155" stroke="#FCBC45" stroke-width="1" stroke-dasharray="3,2"/>
+                    <text x="95" y="22.5" font-size="7" font-family="monospace" font-weight="bold" fill="#FCBC45" text-anchor="middle">H</text>
+                </svg>`,
+                sub: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" class="w-full h-full">
+                    <!-- Main Pressure Hull -->
+                    <ellipse cx="60" cy="20" rx="54" ry="11.5" fill="#0F172A" stroke="#64748B" stroke-width="1.8"/>
+                    <ellipse cx="60" cy="20" rx="48" ry="8" fill="#1E293B"/>
+                    <!-- Sonar / Ballast Vents -->
+                    <line x1="22" y1="15" x2="40" y2="15" stroke="#475569" stroke-width="1.5" stroke-dasharray="2,2"/>
+                    <line x1="22" y1="25" x2="40" y2="25" stroke="#475569" stroke-width="1.5" stroke-dasharray="2,2"/>
+                    <!-- Dive Planes -->
+                    <rect x="30" y="6" width="8" height="5" rx="1.5" fill="#334155" stroke="#64748B" stroke-width="1"/>
+                    <rect x="30" y="29" width="8" height="5" rx="1.5" fill="#334155" stroke="#64748B" stroke-width="1"/>
+                    <!-- Conning Tower / Sail -->
+                    <rect x="46" y="13" width="24" height="14" rx="7" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
+                    <circle cx="54" cy="20" r="2.2" fill="#FF8422"/>
+                    <circle cx="62" cy="20" r="1.5" fill="#38BDF8"/>
+                    <!-- Stern Stabilizers & Prop -->
+                    <path d="M104,10 L112,7 L112,33 L104,30 Z" fill="#334155" stroke="#64748B" stroke-width="1.2"/>
+                    <line x1="115" y1="14" x2="115" y2="26" stroke="#94A3B8" stroke-width="2"/>
+                </svg>`,
+                destroyer: `<svg viewBox="0 0 80 40" preserveAspectRatio="none" class="w-full h-full">
+                    <!-- Angular Stealth Hull -->
+                    <polygon points="4,20 20,7 58,8 76,13 76,27 58,32 20,33" fill="#475569" stroke="#CBD5E1" stroke-width="1.6"/>
+                    <polygon points="10,20 23,11 56,11 71,15 71,25 56,29 23,29" fill="#1E293B"/>
+                    <!-- Stealth Superstructure -->
+                    <polygon points="28,13 52,13 58,20 52,27 28,27 24,20" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <rect x="34" y="16" width="12" height="8" rx="1.5" fill="#0F172A"/>
+                    <circle cx="49" cy="20" r="2" fill="#FF8422"/>
+                    <!-- Rapid-Fire Fore Cannon -->
+                    <circle cx="17" cy="20" r="3.5" fill="#94A3B8"/>
+                    <line x1="8" y1="20" x2="15" y2="20" stroke="#F8FAFC" stroke-width="1.8"/>
+                    <!-- Rear Wake / Thruster Notch -->
+                    <rect x="64" y="16" width="7" height="8" rx="1" fill="#334155" stroke="#94A3B8" stroke-width="0.8"/>
+                </svg>`
+            };
+            const svg = svgs[id] || svgs.destroyer;
+            return svg;
+        }
+
+        const BS = {
+            mode: 'ai',
+            phase: 'place',
+            turn: 1,
+            winner: null,
+            horizontal: true,
+            selectedShip: 'carrier',
+            boards: { 1: [], 2: [] },
+            ships: { 1: [], 2: [] },
+            shots: { 1: [], 2: [] }
+        };
+
+        function emptyGrid() {
+            return Array.from({ length: 10 }, () => Array(10).fill(null));
+        }
+
+        function bsInit() {
+            BS.mode = document.getElementById('bs-mode').value;
+            BS.phase = 'place';
+            BS.turn = 1;
+            BS.winner = null;
+            BS.selectedShip = 'carrier';
+            BS.boards = { 1: emptyGrid(), 2: emptyGrid() };
+            BS.ships = { 1: [], 2: [] };
+            BS.shots = { 1: Array.from({ length: 10 }, () => Array(10).fill(0)), 2: Array.from({ length: 10 }, () => Array(10).fill(0)) };
+            bsRenderFleetBar();
+            bsRenderGrids();
+            bsUpdateStatus();
+        }
+
+        function bsCanPlace(player, size, r, c, horiz) {
+            for (let i = 0; i < size; i++) {
+                const nr = horiz ? r : r + i;
+                const nc = horiz ? c + i : c;
+                if (nr < 0 || nr >= 10 || nc < 0 || nc >= 10) return false;
+                if (BS.boards[player][nr][nc]) return false;
+            }
+            return true;
+        }
+
+        function bsPlaceShip(player, shipDef, r, c, horiz) {
+            BS.ships[player] = BS.ships[player].filter(s => s.id !== shipDef.id);
+            for (let rr = 0; rr < 10; rr++) {
+                for (let cc = 0; cc < 10; cc++) {
+                    if (BS.boards[player][rr][cc] === shipDef.id) BS.boards[player][rr][cc] = null;
+                }
+            }
+            const cells = [];
+            for (let i = 0; i < shipDef.size; i++) {
+                const nr = horiz ? r : r + i;
+                const nc = horiz ? c + i : c;
+                BS.boards[player][nr][nc] = shipDef.id;
+                cells.push({ r: nr, c: nc });
+            }
+            BS.ships[player].push({ id: shipDef.id, name: shipDef.name, size: shipDef.size, r, c, horiz, cells, hits: 0, sunk: false });
+        }
+
+        function bsRandomize(player) {
+            BS.boards[player] = emptyGrid();
+            BS.ships[player] = [];
+            SHIPS_DEF.forEach(def => {
+                let placed = false, tries = 0;
+                while (!placed && tries < 200) {
+                    const horiz = Math.random() > 0.5;
+                    const r = Math.floor(Math.random() * 10);
+                    const c = Math.floor(Math.random() * 10);
+                    if (bsCanPlace(player, def.size, r, c, horiz)) {
+                        bsPlaceShip(player, def, r, c, horiz);
+                        placed = true;
+                    }
+                    tries++;
+                }
+            });
+        }
+
+        function bsRenderFleetBar() {
+            const bar = document.getElementById('bs-fleet-bar');
+            bar.innerHTML = '';
+            const placedIds = new Set(BS.ships[BS.turn].map(s => s.id));
+            SHIPS_DEF.forEach(def => {
+                const isPlaced = placedIds.has(def.id);
+                const isSel = BS.selectedShip === def.id;
+                const btn = document.createElement('button');
+                btn.className = `btn-tactile px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                    isSel ? 'border-brandOrange bg-brandOrange/20 text-white' :
+                    isPlaced ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' :
+                    'border-slateBorder bg-slateDark text-gray-300 hover:border-brandOrange'
+                }`;
+                btn.innerHTML = `<span class="w-12 h-4 inline-block">${getShipSVG(def.id, true)}</span><span>${def.name} (${def.size})</span>${isPlaced ? '✓' : ''}`;
+                btn.onclick = () => {
+                    if (BS.phase !== 'place') return;
+                    BS.selectedShip = def.id;
+                    Sound.play('click');
+                    bsRenderFleetBar();
+                };
+                bar.appendChild(btn);
+            });
+            document.getElementById('bs-start-btn').disabled = BS.ships[BS.turn].length !== 5 || BS.phase !== 'place';
+            document.getElementById('bs-own-ships-left').textContent = `${BS.ships[BS.turn].filter(s => !s.sunk).length}/5 ${BS.phase === 'place' ? 'placed' : 'afloat'}`;
+        }
+
+        function renderShipOverlay(container, ship, extraClass = '') {
+            const div = document.createElement('div');
+            div.className = `bs-ship-overlay ${ship.sunk ? 'sunk' : ''} ${extraClass}`;
+            if (ship.horiz) {
+                div.style.left = `${ship.c * 10}%`;
+                div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`;
+                div.style.height = `10%`;
+                div.innerHTML = getShipSVG(ship.id, true);
+            } else {
+                div.style.left = `${(ship.c + 1) * 10}%`;
+                div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`;
+                div.style.height = `10%`;
+                div.style.transformOrigin = 'top left';
+                div.style.transform = 'rotate(90deg)';
+                div.innerHTML = getShipSVG(ship.id, false);
+            }
+            container.appendChild(div);
+        }
+
+        function bsRenderGrids() {
+            const active = BS.turn;
+            const opp = active === 1 ? 2 : 1;
+            const ownGrid = document.getElementById('bs-own-grid');
+            const ownShips = document.getElementById('bs-own-ships-layer');
+            const ownFx = document.getElementById('bs-own-effects-layer');
+            const targetGrid = document.getElementById('bs-target-grid');
+            const targetShips = document.getElementById('bs-target-ships-layer');
+            const targetFx = document.getElementById('bs-target-effects-layer');
+            const previewLayer = document.getElementById('bs-preview-layer');
+
+            ownGrid.innerHTML = ''; ownShips.innerHTML = ''; ownFx.innerHTML = ''; previewLayer.innerHTML = '';
+            targetGrid.innerHTML = ''; targetShips.innerHTML = ''; targetFx.innerHTML = '';
+
+            // Own grid cells + placement preview
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'bs-cell';
+                    if (BS.phase === 'place') {
+                        cell.onmouseenter = () => {
+                            previewLayer.innerHTML = '';
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip);
+                            if (!def) return;
+                            const valid = bsCanPlace(active, def.size, r, c, BS.horizontal);
+                            renderShipOverlay(previewLayer, { id: def.id, size: def.size, r, c, horiz: BS.horizontal }, valid ? 'preview-valid' : 'preview-invalid');
+                        };
+                        cell.onclick = () => {
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip);
+                            if (!def) return;
+                            if (!bsCanPlace(active, def.size, r, c, BS.horizontal)) {
+                                showToast('Cannot place ship there!', 'error');
+                                return;
+                            }
+                            bsPlaceShip(active, def, r, c, BS.horizontal);
+                            Sound.play('click');
+                            const next = SHIPS_DEF.find(d => !BS.ships[active].some(s => s.id === d.id));
+                            if (next) BS.selectedShip = next.id;
+                            bsRenderFleetBar();
+                            bsRenderGrids();
+                        };
+                    }
+                    ownGrid.appendChild(cell);
+
+                    const fx = document.createElement('div');
+                    fx.className = 'bs-effect-cell';
+                    const shot = BS.shots[opp][r][c];
+                    if (shot === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (shot === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    ownFx.appendChild(fx);
+                }
+            }
+            BS.ships[active].forEach(s => renderShipOverlay(ownShips, s));
+
+            // Target grid
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'bs-cell';
+                    if (BS.phase === 'battle' && !(BS.mode === 'ai' && active === 2)) {
+                        cell.onclick = () => {
+                            if (BS.shots[active][r][c] !== 0) return;
+                            bsFire(active, opp, r, c);
+                        };
+                    }
+                    targetGrid.appendChild(cell);
+
+                    const fx = document.createElement('div');
+                    fx.className = 'bs-effect-cell';
+                    const shot = BS.shots[active][r][c];
+                    if (shot === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (shot === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    targetFx.appendChild(fx);
+                }
+            }
+            // Reveal sunk enemy ships
+            BS.ships[opp].filter(s => s.sunk).forEach(s => renderShipOverlay(targetShips, s));
+
+            document.getElementById('bs-target-ships-left').textContent = `${BS.ships[opp].filter(s => !s.sunk).length}/5 afloat`;
+        }
+
+        function bsFire(attacker, defender, r, c) {
+            const coord = `${String.fromCharCode(65 + c)}${r + 1}`;
+            const shipId = BS.boards[defender][r][c];
+            if (shipId) {
+                BS.shots[attacker][r][c] = 2;
+                const ship = BS.ships[defender].find(s => s.id === shipId);
+                ship.hits++;
+                Sound.play('hit');
+                if (ship.hits >= ship.size) {
+                    ship.sunk = true;
+                    showToast(`${coord}: SUNK ${ship.name.toUpperCase()}! 💥`);
+                } else {
+                    showToast(`${coord}: HIT! 🔥`);
+                }
+            } else {
+                BS.shots[attacker][r][c] = 1;
+                Sound.play('miss');
+                showToast(`${coord}: Miss 🌊`);
+            }
+
+            if (BS.ships[defender].every(s => s.sunk)) {
+                BS.phase = 'gameover';
+                BS.winner = attacker;
+                Sound.play('win');
+                bsRenderGrids();
+                bsUpdateStatus();
+                return;
+            }
+
+            BS.turn = defender;
+            bsRenderGrids();
+            bsUpdateStatus();
+
+            if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
+                setTimeout(() => bsAiMove(), 550);
+            }
+        }
+
+        function bsAiMove() {
+            const avail = [];
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    if (BS.shots[2][r][c] === 0) avail.push({ r, c });
+                }
+            }
+            if (!avail.length) return;
+            const pick = avail[Math.floor(Math.random() * avail.length)];
+            bsFire(2, 1, pick.r, pick.c);
+        }
+
+        function bsUpdateStatus() {
+            const st = document.getElementById('bs-status');
+            if (BS.phase === 'place') st.textContent = `Phase: Player ${BS.turn} — Place Your Fleet!`;
+            else if (BS.phase === 'battle') st.textContent = `Battle: ${BS.mode === 'ai' && BS.turn === 2 ? 'AI is aiming...' : `Player ${BS.turn}'s Turn to Fire!`}`;
+            else st.textContent = `🏆 Game Over — ${BS.mode === 'ai' && BS.winner === 2 ? 'AI Wins!' : `Player ${BS.winner} Wins!`}`;
+        }
+
+        function bsCopyDiscord() {
+            const p = BS.winner || 1;
+            const cols = '🇦 🇧 🇨 🇩 🇪 🇫 🇬 🇭 🇮 🇯';
+            let out = `🚢 **Battleship — Discord Game Hub**\n`;
+            if (BS.winner) {
+                out += `🏆 Winner: **${BS.mode === 'ai' ? (BS.winner === 1 ? 'Player 1' : 'AI') : `Player ${BS.winner}`}**\n`;
+            } else {
+                out += `🎯 Type a coordinate in chat (e.g. \`B4\` or \`J10\`)\n`;
+            }
+            out += `⬛ ${cols}\n`;
+            for (let r = 0; r < 10; r++) {
+                let row = `${String(r + 1).padStart(2, ' ')} `;
+                for (let c = 0; c < 10; c++) {
+                    const s = BS.shots[p][r][c];
+                    row += s === 2 ? '💥' : s === 1 ? '🌊' : '🟦';
+                }
+                out += row + '\n';
+            }
+            copyToClipboard(out, 'Battleship labeled grid copied!');
+        }
+
+        function bsHandleChatFire() {
+            const input = document.getElementById('bs-chat-input');
+            const val = input.value.trim().toUpperCase();
+            if (BS.phase !== 'battle') { showToast('Start the battle first!', 'error'); return; }
+            const match = val.match(/^([A-J])\s*(10|[1-9])$/);
+            if (!match) { showToast('Use A–J and 1–10 (e.g. B4)', 'error'); return; }
+            const c = match[1].charCodeAt(0) - 65;
+            const r = parseInt(match[2], 10) - 1;
+            const active = BS.turn;
+            const opp = active === 1 ? 2 : 1;
+            if (BS.mode === 'ai' && active === 2) return;
+            if (BS.shots[active][r][c] !== 0) { showToast(`${val} was already fired at!`, 'error'); return; }
+            input.value = '';
+            bsFire(active, opp, r, c);
+        }
+
+        document.getElementById('bs-rotate-btn').onclick = () => {
+            BS.horizontal = !BS.horizontal;
+            document.getElementById('bs-rotate-btn').textContent = `↻ Rotate (${BS.horizontal ? 'H' : 'V'})`;
+            Sound.play('click');
+        };
+        document.getElementById('bs-random-btn').onclick = () => {
+            if (BS.phase !== 'place') return;
+            bsRandomize(BS.turn);
+            Sound.play('click');
+            bsRenderFleetBar();
+            bsRenderGrids();
+        };
+        document.getElementById('bs-start-btn').onclick = () => {
+            if (BS.mode === 'ai') {
+                bsRandomize(2);
+                BS.phase = 'battle';
+                BS.turn = 1;
+            } else if (BS.turn === 1 && BS.ships[2].length < 5) {
+                BS.turn = 2;
+                BS.selectedShip = 'carrier';
+                showToast('Player 2: Place your fleet!');
+            } else {
+                BS.phase = 'battle';
+                BS.turn = 1;
+            }
+            Sound.play('win');
+            bsRenderFleetBar();
+            bsRenderGrids();
+            bsUpdateStatus();
+        };
+        document.getElementById('bs-mode').onchange = bsInit;
+        document.getElementById('bs-reset-btn').onclick = () => { Sound.play('click'); bsInit(); };
+        document.getElementById('bs-copy-btn').onclick = bsCopyDiscord;
+        document.getElementById('bs-chat-fire-btn').onclick = bsHandleChatFire;
+        document.getElementById('bs-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') bsHandleChatFire(); });
+
+        /* ==================== 2. CONNECT FOUR ==================== */
+        const C4 = { rows: 6, cols: 7, board: [], turn: 1, mode: 'pvp', gameOver: false, winCells: [], score: { 1: 0, 2: 0, d: 0 } };
+
+        function c4Init() {
+            C4.mode = document.getElementById('c4-mode').value;
+            C4.board = Array.from({ length: C4.rows }, () => Array(C4.cols).fill(0));
+            C4.turn = 1; C4.gameOver = false; C4.winCells = [];
+            c4Render();
+        }
+
+        function c4GetDropRow(c) {
+            for (let r = C4.rows - 1; r >= 0; r--) if (C4.board[r][c] === 0) return r;
+            return -1;
+        }
+
+        function c4CheckWin(p) {
+            const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+            for (let r = 0; r < C4.rows; r++) {
+                for (let c = 0; c < C4.cols; c++) {
+                    if (C4.board[r][c] !== p) continue;
+                    for (const [dr, dc] of dirs) {
+                        const cells = [{ r, c }];
+                        for (let i = 1; i < 4; i++) {
+                            const nr = r + dr * i, nc = c + dc * i;
+                            if (nr >= 0 && nr < C4.rows && nc >= 0 && nc < C4.cols && C4.board[nr][nc] === p) cells.push({ r: nr, c: nc });
+                            else break;
+                        }
+                        if (cells.length === 4) return cells;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function c4Drop(c) {
+            if (C4.gameOver) return;
+            const r = c4GetDropRow(c);
+            if (r === -1) return;
+            C4.board[r][c] = C4.turn;
+            Sound.play('click');
+            const win = c4CheckWin(C4.turn);
+            if (win) {
+                C4.gameOver = true; C4.winCells = win; C4.score[C4.turn]++; Sound.play('win');
+                c4Render(`🏆 Player ${C4.turn} Wins!`);
+                return;
+            }
+            if (C4.board[0].every(v => v !== 0)) {
+                C4.gameOver = true; C4.score.d++;
+                c4Render(`🤝 It's a Draw!`);
+                return;
+            }
+            C4.turn = C4.turn === 1 ? 2 : 1;
+            c4Render();
+            if (C4.mode !== 'pvp' && C4.turn === 2 && !C4.gameOver) {
+                setTimeout(() => {
+                    const valid = [];
+                    for (let col = 0; col < C4.cols; col++) if (c4GetDropRow(col) !== -1) valid.push(col);
+                    const pick = valid[Math.floor(Math.random() * valid.length)];
+                    if (pick !== undefined) c4Drop(pick);
+                }, 400);
+            }
+        }
+
+        function c4Render(statusOverride) {
+            const colBtns = document.getElementById('c4-col-buttons');
+            colBtns.innerHTML = '';
+            for (let c = 0; c < C4.cols; c++) {
+                const btn = document.createElement('button');
+                btn.className = 'btn-tactile h-8 rounded-lg bg-slateDark hover:bg-brandOrange/20 border border-slateBorder text-xs font-mono font-bold text-gray-300 hover:text-brandOrange disabled:opacity-30';
+                btn.textContent = `${c + 1} ↓`;
+                btn.disabled = C4.gameOver || c4GetDropRow(c) === -1 || (C4.mode !== 'pvp' && C4.turn === 2);
+                btn.onclick = () => c4Drop(c);
+                colBtns.appendChild(btn);
+            }
+            const board = document.getElementById('c4-board');
+            board.innerHTML = '';
+            for (let r = 0; r < C4.rows; r++) {
+                for (let c = 0; c < C4.cols; c++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'c4-slot';
+                    slot.onclick = () => { if (!(C4.mode !== 'pvp' && C4.turn === 2)) c4Drop(c); };
+                    const v = C4.board[r][c];
+                    if (v) {
+                        const isWin = C4.winCells.some(w => w.r === r && w.c === c);
+                        slot.innerHTML = `<div class="c4-disc p${v} ${isWin ? 'win' : ''}"></div>`;
+                    }
+                    board.appendChild(slot);
+                }
+            }
+            document.getElementById('c4-status').textContent = statusOverride || `Player ${C4.turn}'s Turn (${C4.turn === 1 ? 'Orange' : 'Gold'})`;
+            document.getElementById('c4-score').textContent = `Score — P1: ${C4.score[1]} | P2/AI: ${C4.score[2]} | Draws: ${C4.score.d}`;
+        }
+
+        function c4CopyDiscord() {
+            let out = `🔴🟡 **Connect Four — Discord Game Hub**\nType a column \`1–7\` in chat to drop your disc!\n1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣\n`;
+            for (let r = 0; r < C4.rows; r++) {
+                let row = '';
+                for (let c = 0; c < C4.cols; c++) {
+                    const v = C4.board[r][c];
+                    row += v === 1 ? '🔴' : v === 2 ? '🟡' : '⚫';
+                }
+                out += row + '\n';
+            }
+            copyToClipboard(out, 'Connect Four numbered board copied!');
+        }
+
+        function c4HandleChatDrop() {
+            const input = document.getElementById('c4-chat-input');
+            const col = parseInt(input.value.trim(), 10) - 1;
+            if (isNaN(col) || col < 0 || col >= C4.cols) { showToast('Enter a column from 1 to 7', 'error'); return; }
+            if (C4.mode !== 'pvp' && C4.turn === 2) return;
+            input.value = '';
+            c4Drop(col);
+        }
+
+        document.getElementById('c4-mode').onchange = c4Init;
+        document.getElementById('c4-reset-btn').onclick = () => { Sound.play('click'); c4Init(); };
+        document.getElementById('c4-copy-btn').onclick = c4CopyDiscord;
+        document.getElementById('c4-chat-drop-btn').onclick = c4HandleChatDrop;
+        document.getElementById('c4-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') c4HandleChatDrop(); });
+
+        /* ==================== 3. WORD GUESS (HANGMAN) ==================== */
+        const WORD_BANK = {
+            Gaming: ['CONTROLLER', 'RESPAWN', 'HEADSHOT', 'SPEEDRUN', 'MULTIPLAYER', 'BATTLEFIELD', 'CHECKPOINT', 'TOURNAMENT'],
+            Music: ['MICROPHONE', 'SYNTHESIZER', 'TURNTABLE', 'SOUNDTRACK', 'HARMONY', 'PLAYLIST', 'ACOUSTIC'],
+            'Pop Culture': ['BLOCKBUSTER', 'CLIFFHANGER', 'MULTIVERSE', 'SUPERHERO', 'SOUNDSTAGE', 'CROSSOVER']
+        };
+        const HM = { word: '', hint: '', guessed: new Set(), wrong: 0, maxWrong: 6, streak: 0, over: false };
+
+        function hmNewWord(customWord, customHint) {
+            const cat = document.getElementById('hm-category').value;
+            if (customWord) {
+                HM.word = customWord.toUpperCase().replace(/[^A-Z ]/g, '').trim();
+                HM.hint = customHint ? `Hint: ${customHint}` : 'Hint: Mod Secret Word 🔒';
+            } else {
+                const list = WORD_BANK[cat] || WORD_BANK.Gaming;
+                HM.word = list[Math.floor(Math.random() * list.length)];
+                HM.hint = `Hint: ${cat} Term`;
+            }
+            HM.guessed = new Set(); HM.wrong = 0; HM.over = false;
+            hmRender();
+        }
+
+        function hmGuess(letter) {
+            if (HM.over || HM.guessed.has(letter)) return;
+            HM.guessed.add(letter);
+            if (!HM.word.includes(letter)) {
+                HM.wrong++;
+                Sound.play('miss');
+                if (HM.wrong >= HM.maxWrong) {
+                    HM.over = true; HM.streak = 0;
+                }
+            } else {
+                Sound.play('click');
+                const won = HM.word.split('').every(c => c === ' ' || HM.guessed.has(c));
+                if (won) {
+                    HM.over = true; HM.streak++; Sound.play('win');
+                }
+            }
+            hmRender();
+        }
+
+        function hmRender() {
+            document.getElementById('hm-hint').textContent = HM.hint;
+            const wd = document.getElementById('hm-word-display');
+            wd.innerHTML = HM.word.split('').map(c => {
+                if (c === ' ') return `<span class="w-4"></span>`;
+                const show = HM.guessed.has(c) || HM.over;
+                const missed = HM.over && !HM.guessed.has(c);
+                return `<span class="inline-flex items-center justify-center w-8 h-10 sm:w-10 sm:h-12 rounded-lg border-b-4 ${missed ? 'border-brandRed text-brandRed' : show ? 'border-brandGold text-white' : 'border-slateBorder text-transparent'} bg-slateDark">${show ? c : '_'}</span>`;
+            }).join('');
+
+            for (let i = 1; i <= 6; i++) {
+                document.getElementById(`hm-part-${i}`).classList.toggle('hidden', i > HM.wrong);
+            }
+
+            const kb = document.getElementById('hm-keyboard');
+            kb.innerHTML = '';
+            'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l => {
+                const used = HM.guessed.has(l);
+                const hit = used && HM.word.includes(l);
+                const btn = document.createElement('button');
+                btn.className = `btn-tactile w-8 h-9 sm:w-9 sm:h-10 rounded-lg text-xs sm:text-sm font-extrabold border ${
+                    !used ? 'bg-slateDark border-slateBorder text-white hover:border-brandOrange' :
+                    hit ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' :
+                    'bg-brandRed/20 border-brandRed/50 text-brandRed opacity-60'
+                }`;
+                btn.textContent = l;
+                btn.disabled = used || HM.over;
+                btn.onclick = () => hmGuess(l);
+                kb.appendChild(btn);
+            });
+
+            const won = HM.over && HM.wrong < HM.maxWrong;
+            document.getElementById('hm-status').textContent = !HM.over ? 'Guess the Community Word!' : won ? '🎉 Word Solved!' : `💀 Game Over — Word was ${HM.word}`;
+            document.getElementById('hm-meta').textContent = `Streak: ${HM.streak} | Lives: ${HM.maxWrong - HM.wrong}/${HM.maxWrong}`;
+        }
+
+        function hmCopyDiscord() {
+            const display = HM.word.split('').map(c => c === ' ' ? '   ' : (HM.guessed.has(c) || HM.over ? c : '⬜')).join(' ');
+            const hearts = '❤️'.repeat(Math.max(0, HM.maxWrong - HM.wrong)) + '🖤'.repeat(HM.wrong);
+            const used = HM.guessed.size > 0 ? Array.from(HM.guessed).sort().join(', ') : 'None yet';
+            const out = `🔤 **Community Word Guess**\n${HM.hint}\n\`${display}\`\nUsed: ${used}\nLives: ${hearts} | Streak: ${HM.streak}\nType a letter in chat to guess!`;
+            copyToClipboard(out, 'Word Guess summary copied!');
+        }
+
+        function hmHandleChatGuess() {
+            const input = document.getElementById('hm-chat-input');
+            const raw = input.value.trim().toUpperCase().replace(/^!GUESS\s*/i, '');
+            const letter = raw.match(/^[A-Z]$/);
+            if (!letter) { showToast('Enter a single letter (A–Z)', 'error'); return; }
+            input.value = '';
+            hmGuess(letter[0]);
+        }
+
+        document.getElementById('hm-new-btn').onclick = () => { Sound.play('click'); hmNewWord(); };
+        document.getElementById('hm-category').onchange = () => hmNewWord();
+        document.getElementById('hm-copy-btn').onclick = hmCopyDiscord;
+        document.getElementById('hm-chat-guess-btn').onclick = hmHandleChatGuess;
+        document.getElementById('hm-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') hmHandleChatGuess(); });
+        document.getElementById('hm-custom-start-btn').onclick = () => {
+            const w = document.getElementById('hm-custom-word').value.trim();
+            const h = document.getElementById('hm-custom-hint').value.trim();
+            if (!w) { showToast('Enter a secret word first!', 'error'); return; }
+            document.getElementById('hm-custom-word').value = '';
+            document.getElementById('hm-custom-hint').value = '';
+            hmNewWord(w, h);
+            showToast('Secret word launched!');
+        };
+
+        /* ==================== GLOBAL KEYBOARD ==================== */
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key.toLowerCase() === 'r' && !document.getElementById('tab-battleship').classList.contains('hidden')) {
+                document.getElementById('bs-rotate-btn').click();
+            }
+            if (/^[a-z]$/i.test(e.key) && !document.getElementById('tab-wordguess').classList.contains('hidden')) {
+                hmGuess(e.key.toUpperCase());
+            }
+        });
+
+        /* ==================== INIT ==================== */
+        bsInit();
+        c4Init();
+        hmNewWord();
+    </script>
+
+    <!-- Discord Activity Bridge (GitHub Pages Ready — Public Client + Supabase Realtime) -->
+    <script type="module">
+        import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk";
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+        // 1. Replace these 3 placeholders before pushing to GitHub Pages
+        const DISCORD_CLIENT_ID = "YOUR_DISCORD_APPLICATION_ID";
+        const SUPABASE_URL = "YOUR_SUPABASE_URL";
+        const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+        const isConfigured =
+            DISCORD_CLIENT_ID !== "YOUR_DISCORD_APPLICATION_ID" &&
+            SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
+            SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+
+        const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+        let discordSdk = null;
+        let supabase = null;
+        let instanceId = "local-dev-room";
+
+        window.discordSync = async function syncGameState(gameType, state) {
+            if (!supabase) return;
+            await supabase.from("discord_games").upsert({
+                instance_id: instanceId,
+                game_type: gameType,
+                state,
+                updated_at: new Date().toISOString(),
+            });
+        };
+
+        async function initDiscordActivity() {
+            if (!isConfigured) {
+                console.log("Discord Activity Bridge standing by — add your Client ID & Supabase keys when deploying to GitHub Pages.");
+                return;
+            }
+
+            try {
+                supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+                if (isInsideDiscord) {
+                    discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+                    await discordSdk.ready();
+                    instanceId = discordSdk.instanceId;
+
+                    await discordSdk.commands.authorize({
+                        client_id: DISCORD_CLIENT_ID,
+                        response_type: "code",
+                        state: "",
+                        prompt: "none",
+                        scope: ["identify"],
+                    });
+                    showToast("Connected to Discord Activity!");
+                }
+
+                supabase
+                    .channel(`game-${instanceId}`)
+                    .on(
+                        "postgres_changes",
+                        {
+                            event: "*",
+                            schema: "public",
+                            table: "discord_games",
+                            filter: `instance_id=eq.${instanceId}`,
+                        },
+                        (payload) => {
+                            if (payload.new && payload.new.state) {
+                                window.dispatchEvent(
+                                    new CustomEvent("discord-pvp-update", {
+                                        detail: { gameType: payload.new.game_type, state: payload.new.state },
+                                    })
+                                );
+                            }
+                        }
+                    )
+                    .subscribe();
+            } catch (err) {
+                console.error("Discord Activity init failed:", err);
+            }
+        }
+
+        initDiscordActivity();
+    </script>
+</body>
+</html>
