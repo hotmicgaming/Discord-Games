@@ -188,13 +188,16 @@
 
             <!-- Game Tabs -->
             <nav class="flex items-center gap-1.5 bg-slateDark p-1 rounded-xl border border-slateBorder">
-                <button data-tab="battleship" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-brandOrange text-slateDark">
+                <button id="back-to-hub-btn" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-slateCard border border-slateBorder text-gray-200 hover:border-brandOrange hover:text-white">
+                    ← All Games
+                </button>
+                <button data-tab="battleship" class="tab-btn hidden px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-brandOrange text-slateDark">
                     🚢 Battleship
                 </button>
-                <button data-tab="connect4" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
+                <button data-tab="connect4" class="tab-btn hidden px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
                     🔴 Connect Four
                 </button>
-                <button data-tab="wordguess" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
+                <button data-tab="wordguess" class="tab-btn hidden px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white">
                     🔤 Word Guess
                 </button>
             </nav>
@@ -209,8 +212,36 @@
     <!-- Main Container -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
+        <!-- ==================== GAME LAUNCHER HUB ==================== -->
+        <section id="tab-hub" class="max-w-4xl mx-auto py-8 sm:py-12">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2">Pick a Game to Launch</h2>
+                <p class="text-sm text-gray-400">Each game opens on its own clean screen. Or link directly with <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandOrange">?game=battleship</code>, <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandGold">?game=connect4</code>, or <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-emerald-400">?game=wordguess</code>.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <button onclick="openGame('battleship')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandOrange rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-brandOrange/20 border border-brandOrange/40 flex items-center justify-center text-2xl">🚢</div>
+                    <h3 class="text-lg font-black text-white group-hover:text-brandOrange transition-colors">Battleship</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Secret fleet placement, SVG warships, AI or 2P privacy-shielded Pass &amp; Play.</p>
+                    <span class="mt-auto text-xs font-bold text-brandOrange">Play Battleship →</span>
+                </button>
+                <button onclick="openGame('connect4')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandGold rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-brandGold/20 border border-brandGold/40 flex items-center justify-center text-2xl">🔴</div>
+                    <h3 class="text-lg font-black text-white group-hover:text-brandGold transition-colors">Connect Four</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Classic 4-in-a-row drop grid with AI bot, 2P mode, and Discord board copy.</p>
+                    <span class="mt-auto text-xs font-bold text-brandGold">Play Connect Four →</span>
+                </button>
+                <button onclick="openGame('wordguess')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-emerald-400 rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl">🔤</div>
+                    <h3 class="text-lg font-black text-white group-hover:text-emerald-400 transition-colors">Word Guess</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Community Hangman with themed categories, mod secret words, and chat guesses.</p>
+                    <span class="mt-auto text-xs font-bold text-emerald-400">Play Word Guess →</span>
+                </button>
+            </div>
+        </section>
+
         <!-- ==================== BATTLESHIP SECTION ==================== -->
-        <section id="tab-battleship" class="game-section">
+        <section id="tab-battleship" class="game-section hidden">
             <!-- Top Bar Controls -->
             <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -243,8 +274,18 @@
             <!-- Fleet Selector Bar -->
             <div id="bs-fleet-bar" class="bg-slateCard border border-slateBorder rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-center gap-2.5"></div>
 
+            <!-- 2P Privacy Handoff Curtain (prevents peeking at the other player's ships) -->
+            <div id="bs-privacy-screen" class="hidden bg-slateCard border-2 border-brandOrange rounded-2xl p-10 my-5 text-center shadow-2xl">
+                <div class="text-4xl mb-3">🙈</div>
+                <h3 id="bs-privacy-title" class="text-xl font-black text-white mb-2">Pass the Screen to Player 2</h3>
+                <p id="bs-privacy-desc" class="text-sm text-gray-400 mb-5">Ships are hidden so neither player can peek at the other's fleet.</p>
+                <button id="bs-privacy-ready-btn" class="btn-tactile px-6 py-2.5 rounded-xl bg-brandOrange hover:bg-orange-500 text-sm font-extrabold text-slateDark">
+                    I'm Ready — Show My Board
+                </button>
+            </div>
+
             <!-- Dual Grids -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div id="bs-grids-wrap" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <!-- Left Grid (Your Fleet) -->
                 <div class="bg-slateCard border border-slateBorder rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center justify-between mb-3">
@@ -514,16 +555,26 @@
         }
 
         /* ==================== TAB SWITCHING ==================== */
+        function openGame(gameName) {
+            Sound.play('click');
+            const hub = document.getElementById('tab-hub');
+            const backBtn = document.getElementById('back-to-hub-btn');
+            document.querySelectorAll('.game-section').forEach(sec => sec.classList.add('hidden'));
+            if (!gameName || gameName === 'hub') {
+                hub.classList.remove('hidden');
+                backBtn.classList.add('hidden');
+                return;
+            }
+            hub.classList.add('hidden');
+            backBtn.classList.remove('hidden');
+            const target = document.getElementById(`tab-${gameName}`);
+            if (target) target.classList.remove('hidden');
+        }
+
+        document.getElementById('back-to-hub-btn').onclick = () => openGame('hub');
+
         document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.onclick = () => {
-                Sound.play('click');
-                document.querySelectorAll('.tab-btn').forEach(b => {
-                    b.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-gray-300 hover:text-white';
-                });
-                btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-brandOrange text-slateDark';
-                document.querySelectorAll('.game-section').forEach(sec => sec.classList.add('hidden'));
-                document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
-            };
+            btn.onclick = () => openGame(btn.dataset.tab);
         });
 
         /* ==================== 1. BATTLESHIP (SVG SHIPS + LABELED GRIDS) ==================== */
@@ -660,10 +711,33 @@
             BS.boards = { 1: emptyGrid(), 2: emptyGrid() };
             BS.ships = { 1: [], 2: [] };
             BS.shots = { 1: Array.from({ length: 10 }, () => Array(10).fill(0)), 2: Array.from({ length: 10 }, () => Array(10).fill(0)) };
+            bsHidePrivacy();
             bsRenderFleetBar();
             bsRenderGrids();
             bsUpdateStatus();
         }
+
+        function bsShowPrivacy(title, desc) {
+            document.getElementById('bs-privacy-title').textContent = title;
+            document.getElementById('bs-privacy-desc').textContent = desc;
+            document.getElementById('bs-privacy-screen').classList.remove('hidden');
+            document.getElementById('bs-grids-wrap').classList.add('hidden');
+            document.getElementById('bs-fleet-bar').classList.add('hidden');
+        }
+
+        function bsHidePrivacy() {
+            document.getElementById('bs-privacy-screen').classList.add('hidden');
+            document.getElementById('bs-grids-wrap').classList.remove('hidden');
+            if (BS.phase === 'place') document.getElementById('bs-fleet-bar').classList.remove('hidden');
+        }
+
+        document.getElementById('bs-privacy-ready-btn').onclick = () => {
+            Sound.play('click');
+            bsHidePrivacy();
+            bsRenderFleetBar();
+            bsRenderGrids();
+            bsUpdateStatus();
+        };
 
         function bsCanPlace(player, size, r, c, horiz) {
             for (let i = 0; i < size; i++) {
@@ -871,7 +945,9 @@
             bsRenderGrids();
             bsUpdateStatus();
 
-            if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
+            if (BS.mode === 'pvp' && BS.phase === 'battle') {
+                bsShowPrivacy(`Pass the Screen to Player ${BS.turn}`, `Player ${BS.turn}'s turn to fire! Enemy ships stay completely hidden.`);
+            } else if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
                 setTimeout(() => bsAiMove(), 550);
             }
         }
@@ -952,10 +1028,11 @@
             } else if (BS.turn === 1 && BS.ships[2].length < 5) {
                 BS.turn = 2;
                 BS.selectedShip = 'carrier';
-                showToast('Player 2: Place your fleet!');
+                bsShowPrivacy('Pass the Screen to Player 2', 'Place your fleet secretly while Player 1 looks away!');
             } else {
                 BS.phase = 'battle';
                 BS.turn = 1;
+                bsShowPrivacy('Pass the Screen to Player 1', 'Both fleets are locked in! Start the battle.');
             }
             Sound.play('win');
             bsRenderFleetBar();
@@ -1213,6 +1290,12 @@
         bsInit();
         c4Init();
         hmNewWord();
+
+        // Support direct single-game URLs like ?game=battleship
+        const requestedGame = new URLSearchParams(window.location.search).get('game');
+        if (['battleship', 'connect4', 'wordguess'].includes(requestedGame)) {
+            openGame(requestedGame);
+        }
     </script>
 
     <!-- Discord Activity Bridge (GitHub Pages Ready — Public Client + Supabase Realtime) -->
@@ -1224,7 +1307,7 @@
         const DISCORD_CLIENT_ID = "1587947695883030693";
         const SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
-
+        
         const isConfigured =
             DISCORD_CLIENT_ID !== "YOUR_DISCORD_APPLICATION_ID" &&
             SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
