@@ -182,7 +182,7 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">Discord Community Game Hub</h1>
-                    <p class="text-xs text-gray-400">Battleship • Connect Four • Word Guess</p>
+                    <p class="text-xs text-gray-400">Battleship • Connect Four • Word Guess • Tic-Tac-Toe • Checkers • RPS • Memory • Minesweeper</p>
                 </div>
             </div>
 
@@ -207,35 +207,82 @@
                 <span id="sound-icon">🔊</span> <span id="sound-label">SFX On</span>
             </button>
         </div>
+
+        <!-- Live Multiplayer Sync Bar -->
+        <div class="border-t border-slateBorder/60 bg-slateDark/80">
+            <div class="max-w-6xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span id="mp-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                    <span id="mp-status" class="font-bold text-gray-400">Multiplayer: Standing by (add keys to sync)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-gray-400">Room:</span>
+                    <input id="mp-room-input" type="text" value="local-dev-room" class="w-32 bg-slateCard border border-slateBorder rounded-lg px-2 py-0.5 text-xs font-mono text-white focus:outline-none focus:border-brandOrange">
+                    <button id="mp-join-btn" class="btn-tactile px-2.5 py-0.5 rounded-lg bg-brandOrange/20 border border-brandOrange/50 text-brandOrange font-bold hover:bg-brandOrange hover:text-slateDark">
+                        Join
+                    </button>
+                </div>
+            </div>
+        </div>
     </header>
 
     <!-- Main Container -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
         <!-- ==================== GAME LAUNCHER HUB ==================== -->
-        <section id="tab-hub" class="max-w-4xl mx-auto py-8 sm:py-12">
+        <section id="tab-hub" class="max-w-5xl mx-auto py-8 sm:py-10">
             <div class="text-center mb-8">
                 <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2">Pick a Game to Launch</h2>
-                <p class="text-sm text-gray-400">Each game opens on its own clean screen. Or link directly with <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandOrange">?game=battleship</code>, <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandGold">?game=connect4</code>, or <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-emerald-400">?game=wordguess</code>.</p>
+                <p class="text-sm text-gray-400">Each game opens on its own clean screen. Direct links work too, like <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandOrange">?game=battleship</code> or <code class="px-1.5 py-0.5 bg-slateCard border border-slateBorder rounded text-brandGold">?game=checkers</code>.</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <button onclick="openGame('battleship')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandOrange rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-brandOrange/20 border border-brandOrange/40 flex items-center justify-center text-2xl">🚢</div>
-                    <h3 class="text-lg font-black text-white group-hover:text-brandOrange transition-colors">Battleship</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button onclick="openGame('battleship')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandOrange rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-brandOrange/20 border border-brandOrange/40 flex items-center justify-center text-2xl">🚢</div>
+                    <h3 class="text-base font-black text-white group-hover:text-brandOrange transition-colors">Battleship</h3>
                     <p class="text-xs text-gray-400 leading-relaxed">Secret fleet placement, SVG warships, AI or 2P privacy-shielded Pass &amp; Play.</p>
                     <span class="mt-auto text-xs font-bold text-brandOrange">Play Battleship →</span>
                 </button>
-                <button onclick="openGame('connect4')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandGold rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-brandGold/20 border border-brandGold/40 flex items-center justify-center text-2xl">🔴</div>
-                    <h3 class="text-lg font-black text-white group-hover:text-brandGold transition-colors">Connect Four</h3>
+                <button onclick="openGame('connect4')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-brandGold rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-brandGold/20 border border-brandGold/40 flex items-center justify-center text-2xl">🔴</div>
+                    <h3 class="text-base font-black text-white group-hover:text-brandGold transition-colors">Connect Four</h3>
                     <p class="text-xs text-gray-400 leading-relaxed">Classic 4-in-a-row drop grid with AI bot, 2P mode, and Discord board copy.</p>
                     <span class="mt-auto text-xs font-bold text-brandGold">Play Connect Four →</span>
                 </button>
-                <button onclick="openGame('wordguess')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-emerald-400 rounded-3xl p-6 text-left shadow-xl flex flex-col gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl">🔤</div>
-                    <h3 class="text-lg font-black text-white group-hover:text-emerald-400 transition-colors">Word Guess</h3>
+                <button onclick="openGame('wordguess')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-emerald-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl">🔤</div>
+                    <h3 class="text-base font-black text-white group-hover:text-emerald-400 transition-colors">Word Guess</h3>
                     <p class="text-xs text-gray-400 leading-relaxed">Community Hangman with themed categories, mod secret words, and chat guesses.</p>
                     <span class="mt-auto text-xs font-bold text-emerald-400">Play Word Guess →</span>
+                </button>
+                <button onclick="openGame('tictactoe')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-sky-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-2xl">❌</div>
+                    <h3 class="text-base font-black text-white group-hover:text-sky-400 transition-colors">Tic-Tac-Toe</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Fast 3×3 matches with 2P or AI bot plus numbered 1–9 Discord chat moves.</p>
+                    <span class="mt-auto text-xs font-bold text-sky-400">Play Tic-Tac-Toe →</span>
+                </button>
+                <button onclick="openGame('checkers')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-red-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-2xl">♟️</div>
+                    <h3 class="text-base font-black text-white group-hover:text-red-400 transition-colors">Checkers</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Classic 8×8 board with jump captures, kinging, and a built-in AI opponent.</p>
+                    <span class="mt-auto text-xs font-bold text-red-400">Play Checkers →</span>
+                </button>
+                <button onclick="openGame('rps')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-purple-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-2xl">✊</div>
+                    <h3 class="text-base font-black text-white group-hover:text-purple-400 transition-colors">Rock Paper Scissors</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Best-of-5 tie-breaker with secret 2P Pass &amp; Play selection or vs AI bot.</p>
+                    <span class="mt-auto text-xs font-bold text-purple-400">Play RPS →</span>
+                </button>
+                <button onclick="openGame('memory')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-pink-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-2xl">🃏</div>
+                    <h3 class="text-base font-black text-white group-hover:text-pink-400 transition-colors">Memory Match</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Flip pairs of gaming icons with move counter, timer, and 1v1 score race.</p>
+                    <span class="mt-auto text-xs font-bold text-pink-400">Play Memory →</span>
+                </button>
+                <button onclick="openGame('minesweeper')" class="btn-tactile group bg-slateCard border border-slateBorder hover:border-amber-400 rounded-3xl p-5 text-left shadow-xl flex flex-col gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">💣</div>
+                    <h3 class="text-base font-black text-white group-hover:text-amber-400 transition-colors">Minesweeper</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Clear safe tiles or flag bombs with chat coordinates like A1–H8.</p>
+                    <span class="mt-auto text-xs font-bold text-amber-400">Play Minesweeper →</span>
                 </button>
             </div>
         </section>
@@ -461,6 +508,147 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ==================== TIC-TAC-TOE SECTION ==================== -->
+        <section id="tab-tictactoe" class="game-section hidden">
+            <div class="max-w-lg mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="ttt-status" class="text-base font-extrabold text-sky-400">Player X's Turn</div>
+                    <div id="ttt-score" class="text-xs text-gray-400 font-mono">Score — X: 0 | O: 0 | Draws: 0</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="ttt-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+                        <option value="pvp">2P Pass &amp; Play</option>
+                        <option value="ai">vs AI Bot</option>
+                    </select>
+                    <button id="ttt-copy-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">📋 Copy</button>
+                    <button id="ttt-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">🔄 New</button>
+                </div>
+            </div>
+            <div class="max-w-xs mx-auto bg-slateCard border-2 border-slateBorder p-4 rounded-3xl shadow-2xl">
+                <div id="ttt-board" class="grid grid-cols-3 gap-2.5 aspect-square"></div>
+            </div>
+            <div class="max-w-xs mx-auto mt-4 bg-slateCard border border-slateBorder rounded-2xl p-3 flex items-center justify-center gap-2">
+                <span class="text-xs font-bold text-sky-400">💬 Move:</span>
+                <input id="ttt-chat-input" type="text" maxlength="1" placeholder="1-9" class="w-16 bg-slateDark border border-slateBorder rounded-xl px-2 py-1.5 text-sm font-mono text-white text-center">
+                <button id="ttt-chat-btn" class="btn-tactile px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 text-slateDark">Place</button>
+            </div>
+        </section>
+
+        <!-- ==================== CHECKERS SECTION ==================== -->
+        <section id="tab-checkers" class="game-section hidden">
+            <div class="max-w-2xl mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="chk-status" class="text-base font-extrabold text-red-400">Red's Turn (Move Up)</div>
+                    <div id="chk-score" class="text-xs text-gray-400 font-mono">Pieces — Red: 12 | Orange: 12</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="chk-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+                        <option value="pvp">2P Pass &amp; Play</option>
+                        <option value="ai">vs AI Bot</option>
+                    </select>
+                    <button id="chk-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">🔄 New Game</button>
+                </div>
+            </div>
+            <div class="max-w-md mx-auto bg-slateCard border-2 border-slateBorder p-3 rounded-3xl shadow-2xl">
+                <div id="chk-board" class="grid grid-cols-8 gap-0.5 aspect-square bg-slateDark p-1 rounded-2xl"></div>
+            </div>
+            <p class="text-center text-xs text-gray-400 mt-3">Click a piece to select it, then click a highlighted diagonal square. Reaching the opposite side crowns a King (👑)!</p>
+        </section>
+
+        <!-- ==================== ROCK PAPER SCISSORS SECTION ==================== -->
+        <section id="tab-rps" class="game-section hidden">
+            <div class="max-w-xl mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="rps-status" class="text-base font-extrabold text-purple-400">Best of 5 — Pick Your Move!</div>
+                    <div id="rps-score" class="text-xs text-gray-400 font-mono">P1: 0 | P2/AI: 0 | Ties: 0 (First to 3 wins)</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="rps-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+                        <option value="ai">vs AI Bot</option>
+                        <option value="pvp">2P Pass &amp; Play</option>
+                    </select>
+                    <button id="rps-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">🔄 Reset</button>
+                </div>
+            </div>
+            <div id="rps-arena" class="max-w-xl mx-auto bg-slateCard border border-slateBorder rounded-3xl p-6 text-center shadow-2xl">
+                <div id="rps-privacy" class="hidden py-6">
+                    <div class="text-4xl mb-2">🙈</div>
+                    <h3 class="text-lg font-black text-white mb-2">Pass the Screen to Player 2</h3>
+                    <p class="text-xs text-gray-400 mb-4">Player 1's choice is locked in and hidden!</p>
+                    <button id="rps-ready-btn" class="btn-tactile px-5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold">I'm Ready — Pick Move</button>
+                </div>
+                <div id="rps-controls">
+                    <div id="rps-turn-label" class="text-xs font-bold uppercase tracking-widest text-purple-300 mb-4">Player 1 — Choose your weapon</div>
+                    <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto mb-5">
+                        <button onclick="rpsPick('rock')" class="btn-tactile bg-slateDark border border-slateBorder hover:border-purple-400 rounded-2xl p-4 flex flex-col items-center gap-1">
+                            <span class="text-3xl">✊</span><span class="text-xs font-bold text-white">Rock</span>
+                        </button>
+                        <button onclick="rpsPick('paper')" class="btn-tactile bg-slateDark border border-slateBorder hover:border-purple-400 rounded-2xl p-4 flex flex-col items-center gap-1">
+                            <span class="text-3xl">✋</span><span class="text-xs font-bold text-white">Paper</span>
+                        </button>
+                        <button onclick="rpsPick('scissors')" class="btn-tactile bg-slateDark border border-slateBorder hover:border-purple-400 rounded-2xl p-4 flex flex-col items-center gap-1">
+                            <span class="text-3xl">✌️</span><span class="text-xs font-bold text-white">Scissors</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="rps-result" class="text-sm font-bold text-gray-300 min-h-[3rem] flex flex-col items-center justify-center"></div>
+            </div>
+        </section>
+
+        <!-- ==================== MEMORY MATCH SECTION ==================== -->
+        <section id="tab-memory" class="game-section hidden">
+            <div class="max-w-xl mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="mem-status" class="text-base font-extrabold text-pink-400">Match All 8 Pairs!</div>
+                    <div id="mem-meta" class="text-xs text-gray-400 font-mono">Moves: 0 | Pairs: 0/8 | Time: 0s</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="mem-mode" class="bg-slateDark border border-slateBorder rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+                        <option value="solo">Solo Race</option>
+                        <option value="pvp">1v1 Score Race</option>
+                    </select>
+                    <button id="mem-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">🔄 Shuffle</button>
+                </div>
+            </div>
+            <div class="max-w-md mx-auto bg-slateCard border border-slateBorder p-4 rounded-3xl shadow-2xl">
+                <div id="mem-grid" class="grid grid-cols-4 gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ==================== MINESWEEPER SECTION ==================== -->
+        <section id="tab-minesweeper" class="game-section hidden">
+            <div class="max-w-xl mx-auto bg-slateCard border border-slateBorder rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div id="ms-status" class="text-base font-extrabold text-amber-400">Clear the Board!</div>
+                    <div id="ms-meta" class="text-xs text-gray-400 font-mono">Flags: 0/10 | Safe Left: 54</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="ms-flag-mode-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-200 hover:border-amber-400">
+                        ⛏️ Mode: Dig
+                    </button>
+                    <button id="ms-copy-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">📋 Copy</button>
+                    <button id="ms-reset-btn" class="btn-tactile px-3 py-1.5 rounded-xl bg-slateDark border border-slateBorder text-xs font-bold text-gray-300 hover:text-white">🔄 New</button>
+                </div>
+            </div>
+            <div class="max-w-md mx-auto bg-slateCard border border-slateBorder p-3 rounded-3xl shadow-2xl">
+                <div class="grid grid-cols-[18px_1fr] gap-1 items-center">
+                    <div></div>
+                    <div class="grid grid-cols-8 text-[10px] font-mono font-bold text-gray-400 text-center">
+                        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+                    </div>
+                    <div class="grid grid-rows-8 text-[10px] font-mono font-bold text-gray-400 text-center h-full items-center">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+                    </div>
+                    <div id="ms-grid" class="grid grid-cols-8 gap-1 aspect-square"></div>
+                </div>
+            </div>
+            <div class="max-w-md mx-auto mt-4 bg-slateCard border border-slateBorder rounded-2xl p-3 flex items-center justify-center gap-2">
+                <span class="text-xs font-bold text-amber-400">💬 Chat Move:</span>
+                <input id="ms-chat-input" type="text" maxlength="4" placeholder="e.g. C4" class="w-24 bg-slateDark border border-slateBorder rounded-xl px-2 py-1.5 text-sm font-mono uppercase text-white text-center">
+                <button id="ms-chat-btn" class="btn-tactile px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-400 text-slateDark">Reveal</button>
             </div>
         </section>
     </main>
@@ -938,18 +1126,36 @@
                 Sound.play('win');
                 bsRenderGrids();
                 bsUpdateStatus();
+                bsPushState();
                 return;
             }
 
             BS.turn = defender;
-            bsRenderGrids();
-            bsUpdateStatus();
 
             if (BS.mode === 'pvp' && BS.phase === 'battle') {
                 bsShowPrivacy(`Pass the Screen to Player ${BS.turn}`, `Player ${BS.turn}'s turn to fire! Enemy ships stay completely hidden.`);
-            } else if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
-                setTimeout(() => bsAiMove(), 550);
+                bsUpdateStatus();
+            } else {
+                bsRenderGrids();
+                bsUpdateStatus();
+                if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
+                    setTimeout(() => bsAiMove(), 550);
+                }
             }
+            bsPushState();
+        }
+
+        function bsPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('battleship', {
+                mode: BS.mode,
+                phase: BS.phase,
+                turn: BS.turn,
+                winner: BS.winner,
+                boards: BS.boards,
+                ships: BS.ships,
+                shots: BS.shots
+            });
         }
 
         function bsAiMove() {
@@ -1038,6 +1244,7 @@
             bsRenderFleetBar();
             bsRenderGrids();
             bsUpdateStatus();
+            bsPushState();
         };
         document.getElementById('bs-mode').onchange = bsInit;
         document.getElementById('bs-reset-btn').onclick = () => { Sound.play('click'); bsInit(); };
@@ -1089,15 +1296,18 @@
             if (win) {
                 C4.gameOver = true; C4.winCells = win; C4.score[C4.turn]++; Sound.play('win');
                 c4Render(`🏆 Player ${C4.turn} Wins!`);
+                c4PushState();
                 return;
             }
             if (C4.board[0].every(v => v !== 0)) {
                 C4.gameOver = true; C4.score.d++;
                 c4Render(`🤝 It's a Draw!`);
+                c4PushState();
                 return;
             }
             C4.turn = C4.turn === 1 ? 2 : 1;
             c4Render();
+            c4PushState();
             if (C4.mode !== 'pvp' && C4.turn === 2 && !C4.gameOver) {
                 setTimeout(() => {
                     const valid = [];
@@ -1106,6 +1316,18 @@
                     if (pick !== undefined) c4Drop(pick);
                 }, 400);
             }
+        }
+
+        function c4PushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('connect4', {
+                board: C4.board,
+                turn: C4.turn,
+                mode: C4.mode,
+                gameOver: C4.gameOver,
+                winCells: C4.winCells,
+                score: C4.score
+            });
         }
 
         function c4Render(statusOverride) {
@@ -1186,6 +1408,7 @@
             }
             HM.guessed = new Set(); HM.wrong = 0; HM.over = false;
             hmRender();
+            hmPushState();
         }
 
         function hmGuess(letter) {
@@ -1205,6 +1428,19 @@
                 }
             }
             hmRender();
+            hmPushState();
+        }
+
+        function hmPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('wordguess', {
+                word: HM.word,
+                hint: HM.hint,
+                guessed: Array.from(HM.guessed),
+                wrong: HM.wrong,
+                streak: HM.streak,
+                over: HM.over
+            });
         }
 
         function hmRender() {
@@ -1286,16 +1522,382 @@
             }
         });
 
+        /* ==================== 4. TIC-TAC-TOE ==================== */
+        const TTT = { board: Array(9).fill(''), turn: 'X', mode: 'pvp', over: false, score: { X: 0, O: 0, D: 0 } };
+        const TTT_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        function tttInit() {
+            TTT.mode = document.getElementById('ttt-mode').value;
+            TTT.board = Array(9).fill(''); TTT.turn = 'X'; TTT.over = false;
+            tttRender();
+        }
+        function tttCheckWin() {
+            for (const [a,b,c] of TTT_WINS) {
+                if (TTT.board[a] && TTT.board[a] === TTT.board[b] && TTT.board[a] === TTT.board[c]) return [a,b,c];
+            }
+            return null;
+        }
+        function tttMove(i) {
+            if (TTT.over || TTT.board[i]) return;
+            TTT.board[i] = TTT.turn; Sound.play('click');
+            const win = tttCheckWin();
+            if (win) { TTT.over = true; TTT.score[TTT.turn]++; Sound.play('win'); tttRender(`🏆 Player ${TTT.turn} Wins!`, win); return; }
+            if (TTT.board.every(Boolean)) { TTT.over = true; TTT.score.D++; tttRender(`🤝 Draw!`); return; }
+            TTT.turn = TTT.turn === 'X' ? 'O' : 'X'; tttRender();
+            if (TTT.mode === 'ai' && TTT.turn === 'O' && !TTT.over) {
+                setTimeout(() => {
+                    const empty = TTT.board.map((v, idx) => v ? -1 : idx).filter(v => v >= 0);
+                    if (empty.length) tttMove(empty[Math.floor(Math.random() * empty.length)]);
+                }, 350);
+            }
+        }
+        function tttRender(override, winCells = []) {
+            const b = document.getElementById('ttt-board'); b.innerHTML = '';
+            TTT.board.forEach((v, i) => {
+                const btn = document.createElement('button');
+                const isWin = winCells.includes(i);
+                btn.className = `btn-tactile rounded-2xl border-2 text-4xl font-black flex items-center justify-center ${
+                    isWin ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slateDark border-slateBorder hover:border-sky-400'
+                } ${v === 'X' ? 'text-brandOrange' : 'text-brandGold'}`;
+                btn.innerHTML = v ? v : `<span class="text-xs font-mono text-gray-600">${i + 1}</span>`;
+                btn.onclick = () => { if (!(TTT.mode === 'ai' && TTT.turn === 'O')) tttMove(i); };
+                b.appendChild(btn);
+            });
+            document.getElementById('ttt-status').textContent = override || `Player ${TTT.turn}'s Turn`;
+            document.getElementById('ttt-score').textContent = `Score — X: ${TTT.score.X} | O: ${TTT.score.O} | Draws: ${TTT.score.D}`;
+        }
+        document.getElementById('ttt-mode').onchange = tttInit;
+        document.getElementById('ttt-reset-btn').onclick = () => { Sound.play('click'); tttInit(); };
+        document.getElementById('ttt-copy-btn').onclick = () => {
+            const sym = v => v === 'X' ? '❌' : v === 'O' ? '⭕' : '⬜';
+            const r = [0,3,6].map(i => sym(TTT.board[i])+sym(TTT.board[i+1])+sym(TTT.board[i+2])).join('\n');
+            copyToClipboard(`❌⭕ **Tic-Tac-Toe**\n${r}\nType 1-9 in chat to play!`, 'Tic-Tac-Toe board copied!');
+        };
+        document.getElementById('ttt-chat-btn').onclick = () => {
+            const inp = document.getElementById('ttt-chat-input');
+            const idx = parseInt(inp.value.trim(), 10) - 1;
+            if (isNaN(idx) || idx < 0 || idx > 8) { showToast('Enter 1–9', 'error'); return; }
+            inp.value = ''; tttMove(idx);
+        };
+
+        /* ==================== 5. CHECKERS ==================== */
+        const CHK = { board: [], turn: 'r', selected: null, mode: 'pvp', over: false };
+        function chkInit() {
+            CHK.mode = document.getElementById('chk-mode').value;
+            CHK.board = Array.from({ length: 8 }, () => Array(8).fill(null));
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) CHK.board[r][c] = { p: 'o', k: false };
+            for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) CHK.board[r][c] = { p: 'r', k: false };
+            CHK.turn = 'r'; CHK.selected = null; CHK.over = false;
+            chkRender();
+        }
+        function chkGetMoves(r, c) {
+            const piece = CHK.board[r][c]; if (!piece) return [];
+            const dirs = piece.k ? [[-1,-1],[-1,1],[1,-1],[1,1]] : piece.p === 'r' ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]];
+            const moves = [];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                    if (!CHK.board[nr][nc]) moves.push({ r: nr, c: nc, cap: null });
+                    else if (CHK.board[nr][nc].p !== piece.p) {
+                        const jr = nr + dr, jc = nc + dc;
+                        if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && !CHK.board[jr][jc]) moves.push({ r: jr, c: jc, cap: { r: nr, c: nc } });
+                    }
+                }
+            }
+            return moves;
+        }
+        function chkExecuteMove(fr, fc, m) {
+            const piece = CHK.board[fr][fc];
+            CHK.board[m.r][m.c] = piece;
+            CHK.board[fr][fc] = null;
+            if (m.cap) { CHK.board[m.cap.r][m.cap.c] = null; Sound.play('hit'); } else Sound.play('click');
+            if ((piece.p === 'r' && m.r === 0) || (piece.p === 'o' && m.r === 7)) piece.k = true;
+            CHK.selected = null;
+            const rLeft = CHK.board.flat().filter(x => x && x.p === 'r').length;
+            const oLeft = CHK.board.flat().filter(x => x && x.p === 'o').length;
+            if (rLeft === 0 || oLeft === 0) {
+                CHK.over = true; Sound.play('win');
+                chkRender(`🏆 ${rLeft > 0 ? 'Red' : 'Orange'} Wins!`); return;
+            }
+            CHK.turn = CHK.turn === 'r' ? 'o' : 'r';
+            chkRender();
+            if (CHK.mode === 'ai' && CHK.turn === 'o' && !CHK.over) {
+                setTimeout(() => {
+                    const all = [];
+                    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                        if (CHK.board[r][c]?.p === 'o') chkGetMoves(r, c).forEach(mv => all.push({ r, c, mv }));
+                    }
+                    if (!all.length) { CHK.over = true; chkRender('🏆 Red Wins (No moves left)!'); return; }
+                    const caps = all.filter(x => x.mv.cap);
+                    const pick = (caps.length ? caps : all)[Math.floor(Math.random() * (caps.length || all.length))];
+                    chkExecuteMove(pick.r, pick.c, pick.mv);
+                }, 450);
+            }
+        }
+        function chkRender(override) {
+            const b = document.getElementById('chk-board'); b.innerHTML = '';
+            const validMoves = CHK.selected ? chkGetMoves(CHK.selected.r, CHK.selected.c) : [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const sq = document.createElement('div');
+                    const dark = (r + c) % 2 === 1;
+                    const moveTarget = validMoves.find(m => m.r === r && m.c === c);
+                    sq.className = `rounded-sm flex items-center justify-center relative cursor-pointer ${
+                        dark ? (moveTarget ? 'bg-emerald-700/80 ring-2 ring-emerald-400' : 'bg-[#1B242C]') : 'bg-[#2C3742]'
+                    }`;
+                    sq.onclick = () => {
+                        if (CHK.over || (CHK.mode === 'ai' && CHK.turn === 'o')) return;
+                        if (moveTarget) { chkExecuteMove(CHK.selected.r, CHK.selected.c, moveTarget); return; }
+                        if (CHK.board[r][c]?.p === CHK.turn) { CHK.selected = { r, c }; Sound.play('click'); chkRender(); }
+                    };
+                    const pc = CHK.board[r][c];
+                    if (pc) {
+                        const isSel = CHK.selected && CHK.selected.r === r && CHK.selected.c === c;
+                        sq.innerHTML = `<div class="w-[78%] h-[78%] rounded-full flex items-center justify-center text-xs shadow-lg border-2 ${
+                            pc.p === 'r' ? 'bg-brandRed border-red-300' : 'bg-brandOrange border-yellow-200'
+                        } ${isSel ? 'ring-2 ring-white scale-105' : ''}">${pc.k ? '👑' : ''}</div>`;
+                    }
+                    b.appendChild(sq);
+                }
+            }
+            const rLeft = CHK.board.flat().filter(x => x && x.p === 'r').length;
+            const oLeft = CHK.board.flat().filter(x => x && x.p === 'o').length;
+            document.getElementById('chk-status').textContent = override || `${CHK.turn === 'r' ? 'Red' : 'Orange'}'s Turn`;
+            document.getElementById('chk-score').textContent = `Pieces — Red: ${rLeft} | Orange: ${oLeft}`;
+        }
+        document.getElementById('chk-mode').onchange = chkInit;
+        document.getElementById('chk-reset-btn').onclick = () => { Sound.play('click'); chkInit(); };
+
+        /* ==================== 6. ROCK PAPER SCISSORS ==================== */
+        const RPS = { mode: 'ai', p1Pick: null, score: { 1: 0, 2: 0, t: 0 }, over: false };
+        const RPS_EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
+        function rpsInit() {
+            RPS.mode = document.getElementById('rps-mode').value;
+            RPS.p1Pick = null; RPS.score = { 1: 0, 2: 0, t: 0 }; RPS.over = false;
+            document.getElementById('rps-privacy').classList.add('hidden');
+            document.getElementById('rps-controls').classList.remove('hidden');
+            document.getElementById('rps-turn-label').textContent = 'Player 1 — Choose your weapon';
+            document.getElementById('rps-status').textContent = 'Best of 5 — Pick Your Move!';
+            document.getElementById('rps-result').innerHTML = '';
+            rpsUpdateScore();
+        }
+        function rpsUpdateScore() {
+            document.getElementById('rps-score').textContent = `P1: ${RPS.score[1]} | P2/AI: ${RPS.score[2]} | Ties: ${RPS.score.t} (First to 3 wins)`;
+        }
+        function rpsPick(choice) {
+            if (RPS.over) return;
+            Sound.play('click');
+            if (RPS.mode === 'ai') {
+                const opts = ['rock', 'paper', 'scissors'];
+                rpsResolve(choice, opts[Math.floor(Math.random() * 3)]);
+            } else if (!RPS.p1Pick) {
+                RPS.p1Pick = choice;
+                document.getElementById('rps-controls').classList.add('hidden');
+                document.getElementById('rps-privacy').classList.remove('hidden');
+            } else {
+                const p1 = RPS.p1Pick; RPS.p1Pick = null;
+                document.getElementById('rps-turn-label').textContent = 'Player 1 — Choose your weapon';
+                rpsResolve(p1, choice);
+            }
+        }
+        function rpsResolve(p1, p2) {
+            let msg = '';
+            if (p1 === p2) { RPS.score.t++; msg = `Tie! ${RPS_EMOJI[p1]} vs ${RPS_EMOJI[p2]}`; }
+            else if ((p1==='rock'&&p2==='scissors')||(p1==='paper'&&p2==='rock')||(p1==='scissors'&&p2==='paper')) {
+                RPS.score[1]++; Sound.play('win'); msg = `Player 1 wins round! ${RPS_EMOJI[p1]} beats ${RPS_EMOJI[p2]}`;
+            } else {
+                RPS.score[2]++; Sound.play('miss'); msg = `${RPS.mode==='ai'?'AI':'Player 2'} wins round! ${RPS_EMOJI[p2]} beats ${RPS_EMOJI[p1]}`;
+            }
+            document.getElementById('rps-result').innerHTML = `<div class="text-white text-base">${msg}</div>`;
+            rpsUpdateScore();
+            if (RPS.score[1] >= 3 || RPS.score[2] >= 3) {
+                RPS.over = true;
+                document.getElementById('rps-status').textContent = `🏆 ${RPS.score[1] >= 3 ? 'Player 1' : (RPS.mode==='ai'?'AI':'Player 2')} Wins the Match!`;
+            }
+        }
+        document.getElementById('rps-ready-btn').onclick = () => {
+            document.getElementById('rps-privacy').classList.add('hidden');
+            document.getElementById('rps-controls').classList.remove('hidden');
+            document.getElementById('rps-turn-label').textContent = 'Player 2 — Choose your weapon';
+        };
+        document.getElementById('rps-mode').onchange = rpsInit;
+        document.getElementById('rps-reset-btn').onclick = () => { Sound.play('click'); rpsInit(); };
+
+        /* ==================== 7. MEMORY MATCH ==================== */
+        const MEM_ICONS = ['🎮','🎧','🔥','⚡','🚀','👑','🎯','💎'];
+        const MEM = { cards: [], flipped: [], moves: 0, pairs: 0, turn: 1, scores: {1:0,2:0}, lock: false, secs: 0, timer: null };
+        function memInit() {
+            clearInterval(MEM.timer);
+            MEM.secs = 0; MEM.moves = 0; MEM.pairs = 0; MEM.flipped = []; MEM.turn = 1; MEM.scores = {1:0,2:0}; MEM.lock = false;
+            const deck = [...MEM_ICONS, ...MEM_ICONS].sort(() => Math.random() - 0.5);
+            MEM.cards = deck.map(icon => ({ icon, open: false, matched: false }));
+            MEM.timer = setInterval(() => { if (MEM.pairs < 8) { MEM.secs++; memUpdateMeta(); } }, 1000);
+            memRender();
+        }
+        function memUpdateMeta() {
+            const pvp = document.getElementById('mem-mode').value === 'pvp';
+            document.getElementById('mem-meta').textContent = pvp
+                ? `Turn: P${MEM.turn} | P1: ${MEM.scores[1]} | P2: ${MEM.scores[2]} | Pairs: ${MEM.pairs}/8`
+                : `Moves: ${MEM.moves} | Pairs: ${MEM.pairs}/8 | Time: ${MEM.secs}s`;
+        }
+        function memFlip(i) {
+            if (MEM.lock || MEM.cards[i].open || MEM.cards[i].matched) return;
+            Sound.play('click'); MEM.cards[i].open = true; MEM.flipped.push(i); memRender();
+            if (MEM.flipped.length === 2) {
+                MEM.moves++; MEM.lock = true;
+                const [a, b] = MEM.flipped;
+                if (MEM.cards[a].icon === MEM.cards[b].icon) {
+                    MEM.cards[a].matched = MEM.cards[b].matched = true;
+                    MEM.pairs++; MEM.scores[MEM.turn]++; MEM.flipped = []; MEM.lock = false; Sound.play('win');
+                    if (MEM.pairs === 8) { clearInterval(MEM.timer); document.getElementById('mem-status').textContent = '🎉 All Pairs Matched!'; }
+                    memRender();
+                } else {
+                    setTimeout(() => {
+                        MEM.cards[a].open = MEM.cards[b].open = false; MEM.flipped = []; MEM.lock = false;
+                        MEM.turn = MEM.turn === 1 ? 2 : 1; memRender();
+                    }, 650);
+                }
+            }
+        }
+        function memRender() {
+            const g = document.getElementById('mem-grid'); g.innerHTML = '';
+            MEM.cards.forEach((c, i) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-tactile aspect-square rounded-2xl border-2 text-2xl sm:text-3xl flex items-center justify-center ${
+                    c.matched ? 'bg-pink-500/20 border-pink-400' : c.open ? 'bg-slateDark border-white' : 'bg-slateDark border-slateBorder hover:border-pink-400'
+                }`;
+                btn.textContent = (c.open || c.matched) ? c.icon : '❓';
+                btn.onclick = () => memFlip(i);
+                g.appendChild(btn);
+            });
+            memUpdateMeta();
+        }
+        document.getElementById('mem-mode').onchange = memInit;
+        document.getElementById('mem-reset-btn').onclick = () => { Sound.play('click'); memInit(); };
+
+        /* ==================== 8. MINESWEEPER ==================== */
+        const MS = { size: 8, mines: 10, grid: [], over: false, flagMode: false };
+        function msInit() {
+            MS.over = false; MS.grid = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ m: false, rev: false, f: false, n: 0 })));
+            let placed = 0;
+            while (placed < MS.mines) {
+                const r = Math.floor(Math.random() * 8), c = Math.floor(Math.random() * 8);
+                if (!MS.grid[r][c].m) { MS.grid[r][c].m = true; placed++; }
+            }
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                if (MS.grid[r][c].m) continue;
+                let n = 0;
+                for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+                    if (MS.grid[r+dr]?.[c+dc]?.m) n++;
+                }
+                MS.grid[r][c].n = n;
+            }
+            msRender();
+        }
+        function msReveal(r, c) {
+            const cell = MS.grid[r]?.[c];
+            if (!cell || cell.rev || cell.f || MS.over) return;
+            cell.rev = true;
+            if (cell.m) { MS.over = true; Sound.play('hit'); MS.grid.flat().forEach(x => { if (x.m) x.rev = true; }); msRender('💥 Boom! Hit a Mine'); return; }
+            Sound.play('click');
+            if (cell.n === 0) {
+                for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) msReveal(r + dr, c + dc);
+            }
+            const safeLeft = MS.grid.flat().filter(x => !x.m && !x.rev).length;
+            if (safeLeft === 0) { MS.over = true; Sound.play('win'); msRender('🏆 Board Cleared!'); return; }
+            msRender();
+        }
+        function msRender(override) {
+            const g = document.getElementById('ms-grid'); g.innerHTML = '';
+            const numColor = ['','text-sky-400','text-emerald-400','text-brandRed','text-purple-400','text-amber-400','text-pink-400'];
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const cell = MS.grid[r][c];
+                const btn = document.createElement('button');
+                btn.className = `rounded-md text-xs sm:text-sm font-black flex items-center justify-center border ${
+                    cell.rev ? (cell.m ? 'bg-brandRed/30 border-brandRed' : 'bg-[#0D1216] border-slateBorder/40') : 'bg-slateDark border-slateBorder hover:border-amber-400'
+                } ${cell.rev && !cell.m ? numColor[cell.n] || '' : ''}`;
+                btn.textContent = cell.rev ? (cell.m ? '💣' : cell.n > 0 ? cell.n : '') : (cell.f ? '🚩' : '');
+                btn.onclick = () => {
+                    if (MS.over) return;
+                    if (MS.flagMode) { if (!cell.rev) { cell.f = !cell.f; Sound.play('click'); msRender(); } }
+                    else msReveal(r, c);
+                };
+                btn.oncontextmenu = (e) => { e.preventDefault(); if (!MS.over && !cell.rev) { cell.f = !cell.f; msRender(); } };
+                g.appendChild(btn);
+            }
+            const flags = MS.grid.flat().filter(x => x.f).length;
+            const safeLeft = MS.grid.flat().filter(x => !x.m && !x.rev).length;
+            document.getElementById('ms-status').textContent = override || 'Clear the Board!';
+            document.getElementById('ms-meta').textContent = `Flags: ${flags}/${MS.mines} | Safe Left: ${safeLeft}`;
+        }
+        document.getElementById('ms-flag-mode-btn').onclick = () => {
+            MS.flagMode = !MS.flagMode;
+            document.getElementById('ms-flag-mode-btn').textContent = MS.flagMode ? '🚩 Mode: Flag' : '⛏️ Mode: Dig';
+        };
+        document.getElementById('ms-reset-btn').onclick = () => { Sound.play('click'); msInit(); };
+        document.getElementById('ms-copy-btn').onclick = () => {
+            let out = `💣 **Minesweeper**\n`;
+            for (let r = 0; r < 8; r++) {
+                out += MS.grid[r].map(c => c.rev ? (c.m ? '💥' : c.n === 0 ? '⬛' : `${c.n}️⃣`) : (c.f ? '🚩' : '🟦')).join('') + '\n';
+            }
+            copyToClipboard(out, 'Minesweeper board copied!');
+        };
+        document.getElementById('ms-chat-btn').onclick = () => {
+            const inp = document.getElementById('ms-chat-input');
+            const m = inp.value.trim().toUpperCase().match(/^([A-H])([1-8])$/);
+            if (!m) { showToast('Use A–H and 1–8 (e.g. C4)', 'error'); return; }
+            inp.value = ''; msReveal(parseInt(m[2], 10) - 1, m[1].charCodeAt(0) - 65);
+        };
+
         /* ==================== INIT ==================== */
         bsInit();
         c4Init();
         hmNewWord();
+        tttInit();
+        chkInit();
+        rpsInit();
+        memInit();
+        msInit();
 
         // Support direct single-game URLs like ?game=battleship
         const requestedGame = new URLSearchParams(window.location.search).get('game');
         if (['battleship', 'connect4', 'wordguess'].includes(requestedGame)) {
             openGame(requestedGame);
         }
+
+        /* ==================== MULTIPLAYER STATE LISTENER ==================== */
+        window.addEventListener('discord-pvp-update', (e) => {
+            const { gameType, state } = e.detail || {};
+            if (!state) return;
+
+            if (gameType === 'battleship') {
+                BS.mode = state.mode || BS.mode;
+                BS.phase = state.phase || BS.phase;
+                BS.turn = state.turn || BS.turn;
+                BS.winner = state.winner ?? BS.winner;
+                if (state.boards) BS.boards = state.boards;
+                if (state.ships) BS.ships = state.ships;
+                if (state.shots) BS.shots = state.shots;
+                bsRenderFleetBar();
+                bsRenderGrids();
+                bsUpdateStatus();
+            } else if (gameType === 'connect4') {
+                if (state.board) C4.board = state.board;
+                C4.turn = state.turn || C4.turn;
+                C4.mode = state.mode || C4.mode;
+                C4.gameOver = !!state.gameOver;
+                C4.winCells = state.winCells || [];
+                if (state.score) C4.score = state.score;
+                c4Render();
+            } else if (gameType === 'wordguess') {
+                if (state.word) HM.word = state.word;
+                if (state.hint) HM.hint = state.hint;
+                HM.guessed = new Set(state.guessed || []);
+                HM.wrong = state.wrong ?? 0;
+                HM.streak = state.streak ?? HM.streak;
+                HM.over = !!state.over;
+                hmRender();
+            }
+        });
     </script>
 
     <!-- Discord Activity Bridge (GitHub Pages Ready — Public Client + Supabase Realtime) -->
@@ -1306,27 +1908,94 @@
         // 1. Replace these 3 placeholders before pushing to GitHub Pages
         const DISCORD_CLIENT_ID = "1587947695883030693";
         const SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
-        
+        const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
         const isConfigured =
             DISCORD_CLIENT_ID !== "YOUR_DISCORD_APPLICATION_ID" &&
             SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
-            SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+            SUPABASE_ANON_KEY !== "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
 
         const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
         let discordSdk = null;
         let supabase = null;
         let instanceId = "local-dev-room";
+        let activeChannel = null;
+        const clientId = Math.random().toString(36).slice(2, 10);
+
+        const mpDot = document.getElementById("mp-dot");
+        const mpStatus = document.getElementById("mp-status");
+        const mpRoomInput = document.getElementById("mp-room-input");
+        const mpJoinBtn = document.getElementById("mp-join-btn");
+
+        function setMpStatus(text, colorClass) {
+            if (mpStatus) mpStatus.textContent = text;
+            if (mpDot) mpDot.className = `w-2 h-2 rounded-full ${colorClass}`;
+        }
 
         window.discordSync = async function syncGameState(gameType, state) {
             if (!supabase) return;
             await supabase.from("discord_games").upsert({
                 instance_id: instanceId,
                 game_type: gameType,
-                state,
+                state: { ...state, _sender: clientId },
                 updated_at: new Date().toISOString(),
             });
         };
+
+        async function subscribeRoom(roomId) {
+            if (!supabase) return;
+            instanceId = roomId;
+            if (mpRoomInput) mpRoomInput.value = instanceId;
+            if (activeChannel) await supabase.removeChannel(activeChannel);
+
+            // Load existing room state so late joiners sync immediately
+            const { data } = await supabase
+                .from("discord_games")
+                .select("*")
+                .eq("instance_id", instanceId)
+                .maybeSingle();
+            if (data && data.state) {
+                window.dispatchEvent(
+                    new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: data.game_type, state: data.state },
+                    })
+                );
+            }
+
+            activeChannel = supabase
+                .channel(`game-${instanceId}`)
+                .on(
+                    "postgres_changes",
+                    {
+                        event: "*",
+                        schema: "public",
+                        table: "discord_games",
+                        filter: `instance_id=eq.${instanceId}`,
+                    },
+                    (payload) => {
+                        if (payload.new && payload.new.state && payload.new.state._sender !== clientId) {
+                            window.dispatchEvent(
+                                new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: payload.new.game_type, state: payload.new.state },
+                                })
+                            );
+                        }
+                    }
+                )
+                .subscribe((status) => {
+                    if (status === "SUBSCRIBED") {
+                        setMpStatus(`Live Synced: ${instanceId}`, "bg-emerald-400 animate-pulse");
+                    }
+                });
+        }
+
+        if (mpJoinBtn) {
+            mpJoinBtn.onclick = () => {
+                const room = (mpRoomInput?.value || "").trim() || "local-dev-room";
+                subscribeRoom(room);
+                showToast(`Joined room: ${room}`);
+            };
+        }
 
         async function initDiscordActivity() {
             if (!isConfigured) {
@@ -1352,29 +2021,10 @@
                     showToast("Connected to Discord Activity!");
                 }
 
-                supabase
-                    .channel(`game-${instanceId}`)
-                    .on(
-                        "postgres_changes",
-                        {
-                            event: "*",
-                            schema: "public",
-                            table: "discord_games",
-                            filter: `instance_id=eq.${instanceId}`,
-                        },
-                        (payload) => {
-                            if (payload.new && payload.new.state) {
-                                window.dispatchEvent(
-                                    new CustomEvent("discord-pvp-update", {
-                                        detail: { gameType: payload.new.game_type, state: payload.new.state },
-                                    })
-                                );
-                            }
-                        }
-                    )
-                    .subscribe();
+                await subscribeRoom(instanceId);
             } catch (err) {
                 console.error("Discord Activity init failed:", err);
+                setMpStatus("Multiplayer sync error (check console)", "bg-brandRed");
             }
         }
 
