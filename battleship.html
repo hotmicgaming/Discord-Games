@@ -15,20 +15,23 @@
             min-height: 100vh;
             overflow-x: hidden;
         }
-        a { text-decoration: none; color: inherit; }
         button, input, select { font-family: inherit; }
         button { cursor: pointer; background: none; border: none; color: inherit; }
         button:disabled { opacity: 0.4; cursor: not-allowed; }
-        kbd, code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        a { text-decoration: none; color: inherit; }
+        kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
         .hidden { display: none !important; }
+        .btn-tactile { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+        .btn-tactile:active:not(:disabled) { transform: scale(0.96); }
+
         header {
-            background: rgba(26, 32, 38, 0.92);
-            border-bottom: 1px solid #2A333D;
-            padding: 12px 16px;
             position: sticky;
             top: 0;
             z-index: 40;
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
         }
         .header-inner {
             max-width: 1120px;
@@ -39,75 +42,70 @@
             justify-content: space-between;
             gap: 12px;
         }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .logo {
-            width: 40px; height: 40px; border-radius: 12px;
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             background: linear-gradient(135deg, #FF8422, #FF1C25);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
         }
-        .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 900; color: #FFFFFF; }
-        .brand p { margin: 2px 0 0; font-size: 0.75rem; color: #9CA3AF; }
+        .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.72rem; color: #9CA3AF; }
         .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-        .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px; }
-        .card {
-            background: #1A2026;
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #121619;
             border: 1px solid #2A333D;
-            border-radius: 16px;
-            padding: 16px;
-        }
-        .btn {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #E5E7EB;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 7px 12px;
-            border-radius: 10px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            border: 1px solid #2A333D;
-            background: #121619;
-            color: #E5E7EB;
-            transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
         }
-        .btn:hover:not(:disabled) { border-color: #FF8422; color: #FFFFFF; }
-        .btn:active:not(:disabled) { transform: scale(0.96); }
-        .btn-primary {
-            background: #FF8422;
-            border-color: #FF8422;
-            color: #121619;
-            font-weight: 800;
-        }
-        .btn-primary:hover:not(:disabled) { background: #F97316; border-color: #F97316; color: #121619; }
-        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
-        .btn-indigo:hover:not(:disabled) { background: #6366F1; border-color: #6366F1; }
+        .pill:hover { border-color: #FF8422; }
 
-        select, input[type="text"] {
-            background: #121619;
-            border: 1px solid #2A333D;
-            border-radius: 10px;
-            padding: 7px 10px;
-            color: #FFFFFF;
-            font-size: 0.78rem;
-            font-weight: 700;
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
         }
+
         .toolbar {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 16px;
         }
-        #bs-status { font-size: 1rem; font-weight: 800; color: #FF8422; }
-        .hint { font-size: 0.75rem; color: #9CA3AF; margin-top: 3px; }
-        .hint kbd {
-            padding: 1px 5px;
-            border-radius: 4px;
+        .status-text { font-size: 0.98rem; font-weight: 800; color: #FF8422; }
+        .sub-text { font-size: 0.75rem; color: #9CA3AF; margin-top: 2px; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        select, .ctrl-btn {
             background: #121619;
             border: 1px solid #2A333D;
-            color: #E5E7EB;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FFFFFF;
         }
+        .ctrl-btn:hover:not(:disabled) { border-color: #FF8422; }
+        .btn-primary { background: #FF8422; border-color: #FF8422; color: #121619; font-weight: 800; }
+        .btn-primary:hover:not(:disabled) { background: #F97316; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; }
+
         .fleet-bar {
             display: flex;
             flex-wrap: wrap;
@@ -120,7 +118,7 @@
             align-items: center;
             gap: 8px;
             padding: 7px 12px;
-            border-radius: 10px;
+            border-radius: 12px;
             border: 1px solid #2A333D;
             background: #121619;
             color: #D1D5DB;
@@ -128,29 +126,35 @@
             font-weight: 700;
         }
         .ship-btn.selected { border-color: #FF8422; background: rgba(255, 132, 34, 0.2); color: #FFFFFF; }
-        .ship-btn.placed { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.12); color: #6EE7B7; }
-        .ship-thumb { width: 48px; height: 16px; display: inline-block; }
+        .ship-btn.placed { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.1); color: #6EE7B7; }
+        .ship-btn-icon { width: 46px; height: 14px; display: inline-block; }
 
-        .privacy-screen {
+        .privacy-card {
             max-width: 420px;
             margin: 24px auto;
             background: #1A2026;
             border: 2px solid #FF8422;
             border-radius: 22px;
-            padding: 28px;
+            padding: 26px 20px;
             text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.6);
         }
 
-        .boards {
+        .boards-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 20px;
+            gap: 18px;
         }
-        @media (min-width: 960px) {
-            .boards { grid-template-columns: 1fr 1fr; }
+        @media (min-width: 900px) {
+            .boards-grid { grid-template-columns: 1fr 1fr; }
         }
-        .board-head {
+        .board-card {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 18px;
+            padding: 16px;
+        }
+        .board-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -158,34 +162,34 @@
             font-size: 0.88rem;
             font-weight: 800;
         }
-        .bs-board-wrap { position: relative; width: 100%; max-width: 430px; margin: 0 auto; }
-        .bs-axis-wrap {
+        .bs-board-wrap { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
+        .bs-frame {
             display: grid;
-            grid-template-columns: 22px 1fr;
+            grid-template-columns: 20px 1fr;
             gap: 4px;
             align-items: center;
         }
-        .bs-cols {
+        .bs-col-labels {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
+            text-align: center;
             font-size: 10px;
-            font-family: ui-monospace, monospace;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-weight: 700;
             color: #9CA3AF;
-            text-align: center;
         }
-        .bs-rows {
+        .bs-row-labels {
             display: grid;
             grid-template-rows: repeat(10, 1fr);
-            font-size: 10px;
-            font-family: ui-monospace, monospace;
-            font-weight: 700;
-            color: #9CA3AF;
-            text-align: center;
             height: 100%;
             align-items: center;
+            text-align: center;
+            font-size: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 700;
+            color: #9CA3AF;
         }
-        .bs-grid-stage { position: relative; width: 100%; }
+        .bs-layer-wrap { position: relative; width: 100%; }
         .bs-grid {
             display: grid;
             grid-template-columns: repeat(10, 1fr);
@@ -220,11 +224,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
         }
         .bs-ship-overlay.preview-valid svg { opacity: 0.75; filter: drop-shadow(0 0 6px #FCBC45); }
-        .bs-ship-overlay.preview-invalid svg { opacity: 0.65; filter: drop-shadow(0 0 6px #FF1C25); }
-        .bs-ship-overlay.sunk svg { filter: grayscale(0.6) brightness(0.65) drop-shadow(0 0 8px rgba(255, 28, 37, 0.8)); }
+        .bs-ship-overlay.preview-invalid svg { opacity: 0.65; filter: drop-shadow(0 0 6px #FF1C25) hue-rotate(-30deg); }
+        .bs-ship-overlay.sunk svg { filter: grayscale(0.6) brightness(0.65) drop-shadow(0 0 8px rgba(255,28,37,0.8)); }
         .bs-effect-cell { display: flex; align-items: center; justify-content: center; }
         .bs-hit-marker {
             width: 68%;
@@ -239,7 +243,6 @@
             height: 34%;
             border-radius: 9999px;
             background-color: rgba(148, 163, 184, 0.75);
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
             animation: popIn 0.2s ease-out;
         }
         @keyframes popIn {
@@ -249,14 +252,31 @@
         }
 
         .chat-bar {
-            max-width: 440px;
+            max-width: 460px;
             margin: 18px auto 0;
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 14px;
+            padding: 10px 14px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: center;
             gap: 10px;
         }
+        .chat-input {
+            width: 96px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            text-transform: uppercase;
+            text-align: center;
+            color: #FFFFFF;
+        }
+
         #toast {
             position: fixed;
             bottom: 20px;
@@ -266,32 +286,33 @@
             border-radius: 12px;
             font-size: 0.78rem;
             font-weight: 800;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55);
-            transition: opacity 0.25s ease, transform 0.25s ease;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+            opacity: 0;
+            transform: translateY(10px);
             pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
-        .toast-hide { opacity: 0; transform: translateY(8px); }
-        .toast-show { opacity: 1; transform: translateY(0); }
-        .toast-info { background: #FF8422; color: #121619; }
-        .toast-error { background: #FF1C25; color: #FFFFFF; }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.info { background: #FF8422; color: #121619; }
+        #toast.error { background: #FF1C25; color: #FFFFFF; }
     </style>
 </head>
 <body>
     <header>
         <div class="header-inner">
             <div class="brand">
-                <div class="logo">🚢</div>
+                <div class="brand-logo">🚢</div>
                 <div>
                     <h1>Battleship</h1>
-                    <p>Secret Fleet Placement • AI or 2P Pass &amp; Play</p>
+                    <p>Discord Community Game Hub</p>
                 </div>
             </div>
             <div class="header-actions">
-                <a href="index.html" class="btn">← All Games</a>
-                <button id="bs-invite-btn" class="btn btn-indigo">🔗 Invite Player</button>
-                <span id="bs-presence-badge" class="btn" style="cursor:default; border-color:#2A333D; color:#9CA3AF;">⚪ 1 Online</span>
-                <span id="bs-seat-badge" class="btn" style="cursor:default; border-color:#2A333D; color:#FCBC45;">Seat: Local</span>
-                <button id="sound-toggle" class="btn">
+                <span id="bs-presence-badge" class="pill" style="color:#FCBC45;">🟡 1 Online (Waiting...)</span>
+                <span id="bs-seat-badge" class="pill" style="color:#9CA3AF;">Seat: Local</span>
+                <a href="index.html" class="pill">← All Games</a>
+                <button id="bs-invite-btn" class="pill btn-indigo btn-tactile">📨 Invite Player</button>
+                <button id="sound-toggle" class="pill btn-tactile">
                     <span id="sound-icon">🔊</span>
                     <span id="sound-label">SFX On</span>
                 </button>
@@ -299,46 +320,46 @@
         </div>
     </header>
 
-    <main class="container">
-        <div class="card toolbar">
+    <main>
+        <div class="toolbar">
             <div>
-                <div id="bs-status">Phase: Player 1 — Place Your Fleet!</div>
-                <div class="hint">Select a ship below, press <kbd>R</kbd> to rotate, or randomize.</div>
+                <div id="bs-status" class="status-text">Phase: Player 1 — Place Your Fleet!</div>
+                <div class="sub-text">Tap/click a square to place or fire, press <kbd style="padding:1px 5px;background:#121619;border:1px solid #2A333D;border-radius:4px;">R</kbd> to rotate, or randomize.</div>
             </div>
-            <div class="header-actions">
+            <div class="controls">
                 <select id="bs-mode">
+                    <option value="pvp" selected>2P Multiplayer / Pass &amp; Play</option>
                     <option value="ai">vs AI Bot</option>
-                    <option value="pvp">2P Pass &amp; Play</option>
                 </select>
-                <button id="bs-rotate-btn" class="btn">↻ Rotate (H)</button>
-                <button id="bs-random-btn" class="btn">🎲 Randomize</button>
-                <button id="bs-start-btn" class="btn btn-primary" disabled>⚔️ Start Battle</button>
-                <button id="bs-copy-btn" class="btn btn-indigo">📋 Copy Grid</button>
-                <button id="bs-reset-btn" class="btn">🔄 Reset</button>
+                <button id="bs-rotate-btn" class="ctrl-btn btn-tactile">↻ Rotate (H)</button>
+                <button id="bs-random-btn" class="ctrl-btn btn-tactile">🎲 Randomize</button>
+                <button id="bs-start-btn" class="ctrl-btn btn-primary btn-tactile" disabled>⚔️ Start Battle</button>
+                <button id="bs-copy-btn" class="ctrl-btn btn-indigo btn-tactile">📋 Copy Grid</button>
+                <button id="bs-reset-btn" class="ctrl-btn btn-tactile">🔄 Reset</button>
             </div>
         </div>
 
         <div id="bs-fleet-bar" class="fleet-bar"></div>
 
-        <div id="bs-privacy-screen" class="privacy-screen hidden">
-            <div style="font-size:2.4rem; margin-bottom:10px;">🙈</div>
-            <h3 id="bs-privacy-title" style="margin:0 0 8px; font-size:1.25rem; font-weight:900; color:#FFFFFF;">Pass the Screen to Player 2</h3>
-            <p id="bs-privacy-desc" style="margin:0 0 20px; font-size:0.8rem; color:#9CA3AF;">Enemy ships stay completely hidden between turns.</p>
-            <button id="bs-privacy-ready-btn" class="btn btn-primary" style="padding:10px 22px; font-size:0.85rem;">I'm Ready — Show My Board</button>
+        <div id="bs-privacy-screen" class="privacy-card hidden">
+            <div style="font-size:2.4rem;margin-bottom:8px;">🙈</div>
+            <h3 id="bs-privacy-title" style="margin:0 0 8px;font-size:1.25rem;font-weight:900;color:#FFFFFF;">Pass the Screen to Player 2</h3>
+            <p id="bs-privacy-desc" style="margin:0 0 18px;font-size:0.8rem;color:#9CA3AF;">Enemy ships stay completely hidden between turns.</p>
+            <button id="bs-privacy-ready-btn" class="ctrl-btn btn-primary btn-tactile" style="padding:10px 20px;">I'm Ready — Show My Board</button>
         </div>
 
-        <div id="bs-grids-wrap" class="boards">
-            <div class="card">
-                <div class="board-head">
+        <div id="bs-grids-wrap" class="boards-grid">
+            <div class="board-card">
+                <div class="board-header">
                     <span>🛡️ Your Fleet</span>
-                    <span id="bs-own-ships-left" style="color:#34D399; font-family:ui-monospace,monospace; font-size:0.75rem;">0/5 placed</span>
+                    <span id="bs-own-ships-left" style="font-family:monospace;font-size:0.75rem;color:#34D399;">0/5 placed</span>
                 </div>
                 <div class="bs-board-wrap">
-                    <div class="bs-axis-wrap">
+                    <div class="bs-frame">
                         <div></div>
-                        <div class="bs-cols"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
-                        <div class="bs-rows"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
-                        <div class="bs-grid-stage">
+                        <div class="bs-col-labels"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
+                        <div class="bs-row-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                        <div class="bs-layer-wrap">
                             <div id="bs-own-grid" class="bs-grid"></div>
                             <div id="bs-own-ships-layer" class="bs-ships-layer"></div>
                             <div id="bs-preview-layer" class="bs-ships-layer"></div>
@@ -348,17 +369,17 @@
                 </div>
             </div>
 
-            <div class="card">
-                <div class="board-head">
+            <div class="board-card">
+                <div class="board-header">
                     <span>🎯 Enemy Waters</span>
-                    <span id="bs-target-ships-left" style="color:#FCBC45; font-family:ui-monospace,monospace; font-size:0.75rem;">5/5 afloat</span>
+                    <span id="bs-target-ships-left" style="font-family:monospace;font-size:0.75rem;color:#FCBC45;">5/5 afloat</span>
                 </div>
                 <div class="bs-board-wrap">
-                    <div class="bs-axis-wrap">
+                    <div class="bs-frame">
                         <div></div>
-                        <div class="bs-cols"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
-                        <div class="bs-rows"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
-                        <div class="bs-grid-stage">
+                        <div class="bs-col-labels"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
+                        <div class="bs-row-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                        <div class="bs-layer-wrap">
                             <div id="bs-target-grid" class="bs-grid"></div>
                             <div id="bs-target-ships-layer" class="bs-ships-layer"></div>
                             <div id="bs-target-effects-layer" class="bs-effects-layer"></div>
@@ -368,16 +389,17 @@
             </div>
         </div>
 
-        <div class="card chat-bar">
-            <span style="font-size:0.75rem; font-weight:800; color:#FF8422; text-transform:uppercase; letter-spacing:0.05em;">💬 Chat Fire:</span>
-            <input id="bs-chat-input" type="text" maxlength="4" placeholder="e.g. B4" style="width:92px; text-align:center; text-transform:uppercase; font-family:ui-monospace,monospace;">
-            <button id="bs-chat-fire-btn" class="btn btn-primary">Fire!</button>
+        <div class="chat-bar">
+            <span style="font-size:0.72rem;font-weight:800;color:#FF8422;letter-spacing:0.05em;text-transform:uppercase;">💬 Optional Type:</span>
+            <input id="bs-chat-input" class="chat-input" type="text" maxlength="4" placeholder="e.g. B4">
+            <button id="bs-chat-fire-btn" class="ctrl-btn btn-primary btn-tactile">Fire!</button>
         </div>
     </main>
 
-    <div id="toast" class="toast-hide toast-info"></div>
+    <div id="toast" class="info"></div>
 
     <script>
+        /* ==================== SOUND ENGINE ==================== */
         const Sound = {
             ctx: null,
             enabled: true,
@@ -390,18 +412,23 @@
                     o.connect(g); g.connect(this.ctx.destination);
                     const now = this.ctx.currentTime;
                     if (type === 'click') {
-                        o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
-                        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
                         o.start(now); o.stop(now + 0.07);
                     } else if (type === 'hit') {
                         o.type = 'sawtooth';
-                        o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.25);
-                        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        o.frequency.setValueAtTime(160, now);
+                        o.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+                        g.gain.setValueAtTime(0.18, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
                         o.start(now); o.stop(now + 0.27);
                     } else if (type === 'miss') {
-                        o.type = 'sine';
-                        o.frequency.setValueAtTime(300, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.14);
-                        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        o.frequency.setValueAtTime(300, now);
+                        o.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
                         o.start(now); o.stop(now + 0.16);
                     } else if (type === 'win') {
                         [523, 659, 784, 1046].forEach((freq, i) => {
@@ -426,12 +453,12 @@
         function showToast(msg, type = 'info') {
             const el = document.getElementById('toast');
             el.textContent = msg;
-            el.className = `toast-show ${type === 'error' ? 'toast-error' : 'toast-info'}`;
+            el.className = `show ${type}`;
             clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => { el.className = 'toast-hide toast-info'; }, 2400);
+            window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
         }
 
-        function copyToClipboard(text, msg = 'Copied for Discord!') {
+        function copyToClipboard(text, msg = 'Copied!') {
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
@@ -443,6 +470,7 @@
             document.body.removeChild(ta);
         }
 
+        /* ==================== BATTLESHIP CORE ==================== */
         const SHIPS_DEF = [
             { id: 'carrier', name: 'Carrier', size: 5 },
             { id: 'battleship', name: 'Battleship', size: 4 },
@@ -453,56 +481,76 @@
 
         function getShipSVG(id) {
             const svgs = {
-                carrier: `<svg viewBox="0 0 200 40" preserveAspectRatio="none" style="width:100%;height:100%;">
-                    <path d="M6,10 L178,3 L194,9 L197,20 L194,31 L178,37 L6,30 L2,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
-                    <path d="M12,13 L182,7 L190,14 L190,26 L182,33 L12,27 Z" fill="#1E293B"/>
-                    <line x1="16" y1="22" x2="176" y2="11" stroke="#FCBC45" stroke-width="1.8" stroke-dasharray="8,5"/>
-                    <rect x="74" y="25" width="38" height="9" rx="2" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
-                    <rect x="82" y="27" width="12" height="5" rx="1" fill="#0F172A"/>
-                    <path d="M126,23 L135,21 L132,24 L135,27 L126,25 Z" fill="#FF8422"/>
-                </svg>`,
-                battleship: `<svg viewBox="0 0 160 40" preserveAspectRatio="none" style="width:100%;height:100%;">
-                    <path d="M5,20 Q24,4 66,5 L138,7 Q155,12 157,20 Q155,28 138,33 L66,35 Q24,36 5,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
-                    <path d="M14,20 Q30,8 66,9 L134,11 Q147,15 148,20 Q147,25 134,29 L66,31 Q30,32 14,20 Z" fill="#1E293B"/>
-                    <rect x="58" y="11" width="44" height="18" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
-                    <circle cx="44" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
-                    <line x1="24" y1="20" x2="40" y2="20" stroke="#E2E8F0" stroke-width="1.6"/>
-                    <circle cx="116" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
-                    <line x1="120" y1="20" x2="137" y2="20" stroke="#E2E8F0" stroke-width="1.6"/>
-                </svg>`,
-                cruiser: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;">
-                    <path d="M4,20 Q22,7 54,7 L106,10 L115,20 L106,30 L54,33 Q22,33 4,20 Z" fill="#475569" stroke="#94A3B8" stroke-width="1.6"/>
-                    <rect x="46" y="12" width="32" height="16" rx="3" fill="#334155" stroke="#CBD5E1" stroke-width="1"/>
-                    <circle cx="19" cy="20" r="3.5" fill="#94A3B8"/>
-                    <line x1="10" y1="20" x2="17" y2="20" stroke="#F8FAFC" stroke-width="1.6"/>
-                    <circle cx="95" cy="20" r="6" fill="#334155" stroke="#FCBC45" stroke-width="1" stroke-dasharray="3,2"/>
-                </svg>`,
-                sub: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;">
-                    <ellipse cx="60" cy="20" rx="54" ry="11.5" fill="#0F172A" stroke="#64748B" stroke-width="1.8"/>
-                    <rect x="46" y="13" width="24" height="14" rx="7" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
-                    <circle cx="54" cy="20" r="2.2" fill="#FF8422"/>
-                    <circle cx="62" cy="20" r="1.5" fill="#38BDF8"/>
-                </svg>`,
-                destroyer: `<svg viewBox="0 0 80 40" preserveAspectRatio="none" style="width:100%;height:100%;">
-                    <polygon points="4,20 20,7 58,8 76,13 76,27 58,32 20,33" fill="#475569" stroke="#CBD5E1" stroke-width="1.6"/>
-                    <polygon points="28,13 52,13 58,20 52,27 28,27 24,20" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
-                    <circle cx="17" cy="20" r="3.5" fill="#94A3B8"/>
-                    <line x1="8" y1="20" x2="15" y2="20" stroke="#F8FAFC" stroke-width="1.8"/>
-                </svg>`
+                carrier: `<svg viewBox="0 0 200 40" preserveAspectRatio="none" style="width:100%;height:100%;"><path d="M6,10 L178,3 L194,9 L197,20 L194,31 L178,37 L6,30 L2,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/><path d="M12,13 L182,7 L190,14 L190,26 L182,33 L12,27 Z" fill="#1E293B"/><line x1="16" y1="22" x2="176" y2="11" stroke="#FCBC45" stroke-width="1.8" stroke-dasharray="8,5"/><rect x="74" y="25" width="38" height="9" rx="2" fill="#475569" stroke="#CBD5E1" stroke-width="1"/></svg>`,
+                battleship: `<svg viewBox="0 0 160 40" preserveAspectRatio="none" style="width:100%;height:100%;"><path d="M5,20 Q24,4 66,5 L138,7 Q155,12 157,20 Q155,28 138,33 L66,35 Q24,36 5,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/><rect x="58" y="11" width="44" height="18" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="1"/><circle cx="44" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/><circle cx="116" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/></svg>`,
+                cruiser: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;"><path d="M4,20 Q22,7 54,7 L106,10 L115,20 L106,30 L54,33 Q22,33 4,20 Z" fill="#475569" stroke="#94A3B8" stroke-width="1.6"/><rect x="46" y="12" width="32" height="16" rx="3" fill="#334155" stroke="#CBD5E1" stroke-width="1"/><circle cx="95" cy="20" r="6" fill="#334155" stroke="#FCBC45" stroke-width="1" stroke-dasharray="3,2"/></svg>`,
+                sub: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;"><ellipse cx="60" cy="20" rx="54" ry="11.5" fill="#0F172A" stroke="#64748B" stroke-width="1.8"/><rect x="46" y="13" width="24" height="14" rx="7" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/><circle cx="54" cy="20" r="2.2" fill="#FF8422"/></svg>`,
+                destroyer: `<svg viewBox="0 0 80 40" preserveAspectRatio="none" style="width:100%;height:100%;"><polygon points="4,20 20,7 58,8 76,13 76,27 58,32 20,33" fill="#475569" stroke="#CBD5E1" stroke-width="1.6"/><polygon points="28,13 52,13 58,20 52,27 28,27 24,20" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/></svg>`
             };
             return svgs[id] || svgs.destroyer;
         }
 
-        const BS = { mode: 'ai', phase: 'place', turn: 1, winner: null, horizontal: true, selectedShip: 'carrier', boards: { 1: [], 2: [] }, ships: { 1: [], 2: [] }, shots: { 1: [], 2: [] } };
-        const emptyGrid = () => Array.from({ length: 10 }, () => Array(10).fill(null));
+        const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+        window._bsClientId = CLIENT_ID;
+
+        const BS = {
+            mode: 'pvp',
+            phase: 'place',
+            turn: 1,
+            winner: null,
+            horizontal: true,
+            selectedShip: 'carrier',
+            boards: { 1: [], 2: [] },
+            ships: { 1: [], 2: [] },
+            shots: { 1: [], 2: [] },
+            p1Id: null,
+            p2Id: null,
+            seat: 'local'
+        };
+
+        function updateSeatBadge() {
+            const el = document.getElementById('bs-seat-badge');
+            if (!el) return;
+            if (BS.mode !== 'pvp' || (!BS.p1Id && !BS.p2Id)) {
+                BS.seat = 'local';
+                el.textContent = 'Seat: Local';
+                el.style.color = '#9CA3AF';
+            } else if (BS.p1Id === CLIENT_ID) {
+                BS.seat = 'p1';
+                el.textContent = 'Seat: Player 1';
+                el.style.color = '#FF8422';
+            } else if (BS.p2Id === CLIENT_ID) {
+                BS.seat = 'p2';
+                el.textContent = 'Seat: Player 2';
+                el.style.color = '#FCBC45';
+            } else {
+                BS.seat = 'spectator';
+                el.textContent = '👀 Spectating';
+                el.style.color = '#38BDF8';
+            }
+        }
+
+        function emptyGrid() { return Array.from({ length: 10 }, () => Array(10).fill(null)); }
 
         function bsInit() {
             BS.mode = document.getElementById('bs-mode').value;
-            BS.phase = 'place'; BS.turn = 1; BS.winner = null; BS.selectedShip = 'carrier';
+            BS.phase = 'place';
+            BS.turn = 1;
+            BS.winner = null;
+            BS.selectedShip = 'carrier';
             BS.boards = { 1: emptyGrid(), 2: emptyGrid() };
             BS.ships = { 1: [], 2: [] };
-            BS.shots = { 1: Array.from({ length: 10 }, () => Array(10).fill(0)), 2: Array.from({ length: 10 }, () => Array(10).fill(0)) };
-            bsHidePrivacy(); bsRenderFleetBar(); bsRenderGrids(); bsUpdateStatus();
+            BS.shots = {
+                1: Array.from({ length: 10 }, () => Array(10).fill(0)),
+                2: Array.from({ length: 10 }, () => Array(10).fill(0))
+            };
+            if (BS.mode === 'pvp') { BS.p1Id = CLIENT_ID; BS.p2Id = null; }
+            else { BS.p1Id = null; BS.p2Id = null; }
+            updateSeatBadge();
+            bsHidePrivacy();
+            bsRenderFleetBar();
+            bsRenderGrids();
+            bsUpdateStatus();
         }
 
         function bsShowPrivacy(title, desc) {
@@ -512,12 +560,20 @@
             document.getElementById('bs-grids-wrap').classList.add('hidden');
             document.getElementById('bs-fleet-bar').classList.add('hidden');
         }
+
         function bsHidePrivacy() {
             document.getElementById('bs-privacy-screen').classList.add('hidden');
             document.getElementById('bs-grids-wrap').classList.remove('hidden');
             if (BS.phase === 'place') document.getElementById('bs-fleet-bar').classList.remove('hidden');
         }
-        document.getElementById('bs-privacy-ready-btn').onclick = () => { Sound.play('click'); bsHidePrivacy(); bsRenderFleetBar(); bsRenderGrids(); bsUpdateStatus(); };
+
+        document.getElementById('bs-privacy-ready-btn').onclick = () => {
+            Sound.play('click');
+            bsHidePrivacy();
+            bsRenderFleetBar();
+            bsRenderGrids();
+            bsUpdateStatus();
+        };
 
         function bsCanPlace(player, size, r, c, horiz) {
             for (let i = 0; i < size; i++) {
@@ -564,23 +620,174 @@
             });
         }
 
-        window._bsClientId = Math.random().toString(36).slice(2, 10);
-
-        function bsMySeat() {
-            if (BS.mode !== 'pvp' || (!BS.p1Id && !BS.p2Id)) return 'local';
-            if (BS.p1Id === window._bsClientId) return 1;
-            if (BS.p2Id === window._bsClientId) return 2;
-            return 'spectator';
+        function bsRenderFleetBar() {
+            const bar = document.getElementById('bs-fleet-bar');
+            bar.innerHTML = '';
+            const viewer = BS.mode === 'ai' ? 1 : (BS.seat === 'p2' ? 2 : BS.turn);
+            const placedIds = new Set(BS.ships[viewer].map(s => s.id));
+            SHIPS_DEF.forEach(def => {
+                const isPlaced = placedIds.has(def.id);
+                const isSel = BS.selectedShip === def.id;
+                const btn = document.createElement('button');
+                btn.className = `ship-btn btn-tactile ${isSel ? 'selected' : isPlaced ? 'placed' : ''}`;
+                btn.innerHTML = `<span class="ship-btn-icon">${getShipSVG(def.id)}</span><span>${def.name} (${def.size})</span>${isPlaced ? '✓' : ''}`;
+                btn.onclick = () => {
+                    if (BS.phase !== 'place') return;
+                    BS.selectedShip = def.id;
+                    Sound.play('click');
+                    bsRenderFleetBar();
+                };
+                bar.appendChild(btn);
+            });
+            document.getElementById('bs-start-btn').disabled = BS.ships[viewer].length !== 5 || BS.phase !== 'place';
+            document.getElementById('bs-own-ships-left').textContent = `${BS.ships[viewer].filter(s => !s.sunk).length}/5 ${BS.phase === 'place' ? 'placed' : 'afloat'}`;
         }
 
-        function bsUpdateSeatBadge() {
-            const badge = document.getElementById('bs-seat-badge');
-            if (!badge) return;
-            const seat = bsMySeat();
-            if (seat === 1) { badge.textContent = 'Seat: Player 1'; badge.style.color = '#FF8422'; }
-            else if (seat === 2) { badge.textContent = 'Seat: Player 2'; badge.style.color = '#38BDF8'; }
-            else if (seat === 'spectator') { badge.textContent = '👀 Spectating'; badge.style.color = '#9CA3AF'; }
-            else { badge.textContent = 'Seat: Local'; badge.style.color = '#FCBC45'; }
+        function renderShipOverlay(container, ship, extraClass = '') {
+            const div = document.createElement('div');
+            div.className = `bs-ship-overlay ${ship.sunk ? 'sunk' : ''} ${extraClass}`;
+            if (ship.horiz) {
+                div.style.left = `${ship.c * 10}%`;
+                div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`;
+                div.style.height = `10%`;
+                div.innerHTML = getShipSVG(ship.id);
+            } else {
+                div.style.left = `${(ship.c + 1) * 10}%`;
+                div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`;
+                div.style.height = `10%`;
+                div.style.transformOrigin = 'top left';
+                div.style.transform = 'rotate(90deg)';
+                div.innerHTML = getShipSVG(ship.id);
+            }
+            container.appendChild(div);
+        }
+
+        function bsRenderGrids() {
+            const active = BS.mode === 'ai' ? 1 : (BS.seat === 'p2' ? 2 : (BS.seat === 'p1' ? 1 : BS.turn));
+            const opp = active === 1 ? 2 : 1;
+            const ownGrid = document.getElementById('bs-own-grid');
+            const ownShips = document.getElementById('bs-own-ships-layer');
+            const ownFx = document.getElementById('bs-own-effects-layer');
+            const targetGrid = document.getElementById('bs-target-grid');
+            const targetShips = document.getElementById('bs-target-ships-layer');
+            const targetFx = document.getElementById('bs-target-effects-layer');
+            const previewLayer = document.getElementById('bs-preview-layer');
+
+            ownGrid.innerHTML = ''; ownShips.innerHTML = ''; ownFx.innerHTML = ''; previewLayer.innerHTML = '';
+            targetGrid.innerHTML = ''; targetShips.innerHTML = ''; targetFx.innerHTML = '';
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'bs-cell';
+                    if (BS.phase === 'place' && BS.seat !== 'spectator') {
+                        cell.onmouseenter = () => {
+                            previewLayer.innerHTML = '';
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip);
+                            if (!def) return;
+                            const valid = bsCanPlace(active, def.size, r, c, BS.horizontal);
+                            renderShipOverlay(previewLayer, { id: def.id, size: def.size, r, c, horiz: BS.horizontal }, valid ? 'preview-valid' : 'preview-invalid');
+                        };
+                        cell.onclick = () => {
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip);
+                            if (!def) return;
+                            if (!bsCanPlace(active, def.size, r, c, BS.horizontal)) {
+                                showToast('Cannot place ship there!', 'error'); return;
+                            }
+                            bsPlaceShip(active, def, r, c, BS.horizontal);
+                            Sound.play('click');
+                            const next = SHIPS_DEF.find(d => !BS.ships[active].some(s => s.id === d.id));
+                            if (next) BS.selectedShip = next.id;
+                            bsRenderFleetBar();
+                            bsRenderGrids();
+                        };
+                    }
+                    ownGrid.appendChild(cell);
+
+                    const fx = document.createElement('div');
+                    fx.className = 'bs-effect-cell';
+                    const shot = BS.shots[opp][r][c];
+                    if (shot === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (shot === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    ownFx.appendChild(fx);
+                }
+            }
+            if (BS.seat !== 'spectator') {
+                BS.ships[active].forEach(s => renderShipOverlay(ownShips, s));
+            } else {
+                BS.ships[active].filter(s => s.sunk).forEach(s => renderShipOverlay(ownShips, s));
+            }
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'bs-cell';
+                    if (BS.phase === 'battle' && !(BS.mode === 'ai' && BS.turn === 2) && BS.seat !== 'spectator') {
+                        cell.onclick = () => {
+                            if (BS.mode === 'pvp' && BS.seat !== 'local' && BS.turn !== (BS.seat === 'p1' ? 1 : 2)) {
+                                showToast('Wait for your turn!', 'error'); return;
+                            }
+                            if (BS.shots[BS.turn][r][c] !== 0) return;
+                            bsFire(BS.turn, BS.turn === 1 ? 2 : 1, r, c);
+                        };
+                    }
+                    targetGrid.appendChild(cell);
+
+                    const fx = document.createElement('div');
+                    fx.className = 'bs-effect-cell';
+                    const shot = BS.shots[active][r][c];
+                    if (shot === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (shot === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    targetFx.appendChild(fx);
+                }
+            }
+            BS.ships[opp].filter(s => s.sunk).forEach(s => renderShipOverlay(targetShips, s));
+
+            document.getElementById('bs-own-ships-left').textContent = `${BS.ships[active].filter(s => !s.sunk).length}/5 ${BS.phase === 'place' ? 'placed' : 'afloat'}`;
+            document.getElementById('bs-target-ships-left').textContent = `${BS.ships[opp].filter(s => !s.sunk).length}/5 afloat`;
+        }
+
+        function bsFire(attacker, defender, r, c) {
+            if (BS.seat === 'spectator') { showToast('Spectators cannot fire!', 'error'); return; }
+            const coord = `${String.fromCharCode(65 + c)}${r + 1}`;
+            const shipId = BS.boards[defender][r][c];
+            if (shipId) {
+                BS.shots[attacker][r][c] = 2;
+                const ship = BS.ships[defender].find(s => s.id === shipId);
+                ship.hits++;
+                Sound.play('hit');
+                if (ship.hits >= ship.size) {
+                    ship.sunk = true;
+                    showToast(`${coord}: SUNK ${ship.name.toUpperCase()}! 💥`);
+                } else showToast(`${coord}: HIT! 🔥`);
+            } else {
+                BS.shots[attacker][r][c] = 1;
+                Sound.play('miss');
+                showToast(`${coord}: Miss 🌊`);
+            }
+
+            if (BS.ships[defender].every(s => s.sunk)) {
+                BS.phase = 'gameover';
+                BS.winner = attacker;
+                Sound.play('win');
+                bsRenderGrids();
+                bsUpdateStatus();
+                bsPushState();
+                return;
+            }
+
+            BS.turn = defender;
+            if (BS.mode === 'pvp' && BS.seat === 'local' && BS.phase === 'battle') {
+                bsShowPrivacy(`Pass the Screen to Player ${BS.turn}`, `Player ${BS.turn}'s turn to fire! Enemy ships stay hidden.`);
+            }
+            bsRenderGrids();
+            bsUpdateStatus();
+            if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') {
+                setTimeout(() => bsAiMove(), 550);
+            }
+            bsPushState();
         }
 
         function bsPushState() {
@@ -590,125 +797,6 @@
                 boards: BS.boards, ships: BS.ships, shots: BS.shots,
                 p1Id: BS.p1Id, p2Id: BS.p2Id
             });
-        }
-
-        function bsRenderFleetBar() {
-            const bar = document.getElementById('bs-fleet-bar'); bar.innerHTML = '';
-            const viewer = BS.mode === 'ai' ? 1 : BS.turn;
-            const placedIds = new Set(BS.ships[viewer].map(s => s.id));
-            SHIPS_DEF.forEach(def => {
-                const btn = document.createElement('button');
-                btn.className = `ship-btn ${BS.selectedShip === def.id ? 'selected' : placedIds.has(def.id) ? 'placed' : ''}`;
-                btn.innerHTML = `<span class="ship-thumb">${getShipSVG(def.id)}</span><span>${def.name} (${def.size})</span>${placedIds.has(def.id) ? '✓' : ''}`;
-                btn.onclick = () => { if (BS.phase !== 'place') return; BS.selectedShip = def.id; Sound.play('click'); bsRenderFleetBar(); };
-                bar.appendChild(btn);
-            });
-            document.getElementById('bs-start-btn').disabled = BS.ships[viewer].length !== 5 || BS.phase !== 'place';
-        }
-
-        function renderShipOverlay(container, ship, extraClass = '') {
-            const div = document.createElement('div');
-            div.className = `bs-ship-overlay ${ship.sunk ? 'sunk' : ''} ${extraClass}`;
-            if (ship.horiz) {
-                div.style.left = `${ship.c * 10}%`; div.style.top = `${ship.r * 10}%`;
-                div.style.width = `${ship.size * 10}%`; div.style.height = `10%`;
-            } else {
-                div.style.left = `${(ship.c + 1) * 10}%`; div.style.top = `${ship.r * 10}%`;
-                div.style.width = `${ship.size * 10}%`; div.style.height = `10%`;
-                div.style.transformOrigin = 'top left'; div.style.transform = 'rotate(90deg)';
-            }
-            div.innerHTML = getShipSVG(ship.id);
-            container.appendChild(div);
-        }
-
-        function bsRenderGrids() {
-            const active = BS.mode === 'ai' ? 1 : BS.turn;
-            const opp = active === 1 ? 2 : 1;
-            const ownGrid = document.getElementById('bs-own-grid'), ownShips = document.getElementById('bs-own-ships-layer'), ownFx = document.getElementById('bs-own-effects-layer'), previewLayer = document.getElementById('bs-preview-layer');
-            const targetGrid = document.getElementById('bs-target-grid'), targetShips = document.getElementById('bs-target-ships-layer'), targetFx = document.getElementById('bs-target-effects-layer');
-            ownGrid.innerHTML = ''; ownShips.innerHTML = ''; ownFx.innerHTML = ''; previewLayer.innerHTML = '';
-            targetGrid.innerHTML = ''; targetShips.innerHTML = ''; targetFx.innerHTML = '';
-
-            for (let r = 0; r < 10; r++) {
-                for (let c = 0; c < 10; c++) {
-                    const cell = document.createElement('div'); cell.className = 'bs-cell';
-                    if (BS.phase === 'place') {
-                        cell.onmouseenter = () => {
-                            previewLayer.innerHTML = '';
-                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip); if (!def) return;
-                            const valid = bsCanPlace(active, def.size, r, c, BS.horizontal);
-                            renderShipOverlay(previewLayer, { id: def.id, size: def.size, r, c, horiz: BS.horizontal }, valid ? 'preview-valid' : 'preview-invalid');
-                        };
-                        cell.onclick = () => {
-                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip); if (!def) return;
-                            if (!bsCanPlace(active, def.size, r, c, BS.horizontal)) { showToast('Cannot place ship there!', 'error'); return; }
-                            bsPlaceShip(active, def, r, c, BS.horizontal); Sound.play('click');
-                            const next = SHIPS_DEF.find(d => !BS.ships[active].some(s => s.id === d.id));
-                            if (next) BS.selectedShip = next.id;
-                            bsRenderFleetBar(); bsRenderGrids();
-                        };
-                    }
-                    ownGrid.appendChild(cell);
-
-                    const fx = document.createElement('div'); fx.className = 'bs-effect-cell';
-                    const s = BS.shots[opp][r][c];
-                    if (s === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
-                    else if (s === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
-                    ownFx.appendChild(fx);
-                }
-            }
-            BS.ships[active].forEach(s => renderShipOverlay(ownShips, s));
-
-            for (let r = 0; r < 10; r++) {
-                for (let c = 0; c < 10; c++) {
-                    const cell = document.createElement('div'); cell.className = 'bs-cell';
-                    if (BS.phase === 'battle' && !(BS.mode === 'ai' && BS.turn === 2)) {
-                        cell.onclick = () => { if (BS.shots[active][r][c] === 0) bsFire(active, opp, r, c); };
-                    }
-                    targetGrid.appendChild(cell);
-
-                    const fx = document.createElement('div'); fx.className = 'bs-effect-cell';
-                    const s = BS.shots[active][r][c];
-                    if (s === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
-                    else if (s === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
-                    targetFx.appendChild(fx);
-                }
-            }
-            BS.ships[opp].filter(s => s.sunk).forEach(s => renderShipOverlay(targetShips, s));
-            document.getElementById('bs-own-ships-left').textContent = `${BS.ships[active].filter(s => !s.sunk).length}/5 ${BS.phase === 'place' ? 'placed' : 'afloat'}`;
-            document.getElementById('bs-target-ships-left').textContent = `${BS.ships[opp].filter(s => !s.sunk).length}/5 afloat`;
-        }
-
-        function bsFire(attacker, defender, r, c) {
-            const seat = bsMySeat();
-            if (seat === 'spectator') { showToast('You are spectating this match!', 'error'); return; }
-            if ((seat === 1 || seat === 2) && attacker !== seat) { showToast(`Wait for Player ${attacker}'s turn!`, 'error'); return; }
-
-            const coord = `${String.fromCharCode(65 + c)}${r + 1}`;
-            const shipId = BS.boards[defender][r][c];
-            if (shipId) {
-                BS.shots[attacker][r][c] = 2;
-                const ship = BS.ships[defender].find(s => s.id === shipId);
-                ship.hits++; Sound.play('hit');
-                if (ship.hits >= ship.size) { ship.sunk = true; showToast(`${coord}: SUNK ${ship.name.toUpperCase()}! 💥`); }
-                else showToast(`${coord}: HIT! 🔥`);
-            } else {
-                BS.shots[attacker][r][c] = 1; Sound.play('miss'); showToast(`${coord}: Miss 🌊`);
-            }
-
-            if (BS.ships[defender].every(s => s.sunk)) {
-                BS.phase = 'gameover'; BS.winner = attacker; Sound.play('win');
-                bsRenderGrids(); bsUpdateStatus(); bsPushState(); return;
-            }
-            BS.turn = defender;
-            if (BS.mode === 'pvp' && BS.phase === 'battle' && bsMySeat() === 'local') {
-                bsShowPrivacy(`Pass the Screen to Player ${BS.turn}`, `Player ${BS.turn}'s turn to fire! Enemy ships stay hidden.`);
-                bsUpdateStatus();
-            } else {
-                bsRenderGrids(); bsUpdateStatus();
-                if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') setTimeout(() => bsAiMove(), 550);
-            }
-            bsPushState();
         }
 
         function bsAiMove() {
@@ -721,34 +809,41 @@
 
         function bsUpdateStatus() {
             const st = document.getElementById('bs-status');
-            if (BS.phase === 'place') st.textContent = `Phase: Player ${BS.turn} — Place Your Fleet!`;
+            if (BS.seat === 'spectator') {
+                st.textContent = BS.phase === 'gameover' ? `🏆 Player ${BS.winner} Wins! (Spectating)` : `👀 Spectating — Player ${BS.turn}'s Turn`;
+            } else if (BS.phase === 'place') st.textContent = `Phase: Player ${BS.turn} — Place Your Fleet!`;
             else if (BS.phase === 'battle') st.textContent = `Battle: ${BS.mode === 'ai' && BS.turn === 2 ? 'AI is aiming...' : `Player ${BS.turn}'s Turn to Fire!`}`;
             else st.textContent = `🏆 Game Over — ${BS.mode === 'ai' && BS.winner === 2 ? 'AI Wins!' : `Player ${BS.winner} Wins!`}`;
         }
 
         function bsCopyDiscord() {
             const p = BS.winner || 1;
-            let out = `🚢 **Battleship — Discord Game Hub**\n⬛ 🇦 🇧 🇨 🇩 🇪 🇫 🇬 🇭 🇮 🇯\n`;
+            const cols = '🇦 🇧 🇨 🇩 🇪 🇫 🇬 🇭 🇮 🇯';
+            let out = `🚢 **Battleship — Discord Game Hub**\n`;
+            out += BS.winner ? `🏆 Winner: **${BS.mode === 'ai' ? (BS.winner === 1 ? 'Player 1' : 'AI') : `Player ${BS.winner}`}**\n` : `🎯 Type a coordinate in chat (e.g. \`B4\` or \`J10\`)\n`;
+            out += `⬛ ${cols}\n`;
             for (let r = 0; r < 10; r++) {
                 let row = `${String(r + 1).padStart(2, ' ')} `;
-                for (let c = 0; c < 10; c++) { const s = BS.shots[p][r][c]; row += s === 2 ? '💥' : s === 1 ? '🌊' : '🟦'; }
+                for (let c = 0; c < 10; c++) {
+                    const s = BS.shots[p][r][c];
+                    row += s === 2 ? '💥' : s === 1 ? '🌊' : '🟦';
+                }
                 out += row + '\n';
             }
-            copyToClipboard(out, 'Battleship grid copied!');
+            copyToClipboard(out, 'Battleship labeled grid copied!');
         }
 
         function bsHandleChatFire() {
-            const inp = document.getElementById('bs-chat-input');
-            const val = inp.value.trim().toUpperCase();
+            const input = document.getElementById('bs-chat-input');
+            const val = input.value.trim().toUpperCase();
             if (BS.phase !== 'battle') { showToast('Start the battle first!', 'error'); return; }
-            const m = val.match(/^([A-J])\s*(10|[1-9])$/);
-            if (!m) { showToast('Use A–J and 1–10 (e.g. B4)', 'error'); return; }
-            const c = m[1].charCodeAt(0) - 65, r = parseInt(m[2], 10) - 1;
-            const active = BS.turn, opp = active === 1 ? 2 : 1;
-            if (BS.mode === 'ai' && active === 2) return;
-            if (BS.shots[active][r][c] !== 0) { showToast(`${val} was already fired at!`, 'error'); return; }
-            inp.value = '';
-            bsFire(active, opp, r, c);
+            const match = val.match(/^([A-J])\s*(10|[1-9])$/);
+            if (!match) { showToast('Use A–J and 1–10 (e.g. B4)', 'error'); return; }
+            const c = match[1].charCodeAt(0) - 65, r = parseInt(match[2], 10) - 1;
+            if (BS.mode === 'ai' && BS.turn === 2) return;
+            if (BS.shots[BS.turn][r][c] !== 0) { showToast(`${val} was already fired at!`, 'error'); return; }
+            input.value = '';
+            bsFire(BS.turn, BS.turn === 1 ? 2 : 1, r, c);
         }
 
         document.getElementById('bs-rotate-btn').onclick = () => {
@@ -758,24 +853,19 @@
         };
         document.getElementById('bs-random-btn').onclick = () => {
             if (BS.phase !== 'place') return;
-            bsRandomize(BS.turn);
+            bsRandomize(BS.seat === 'p2' ? 2 : BS.turn);
             Sound.play('click');
             bsRenderFleetBar();
             bsRenderGrids();
         };
         document.getElementById('bs-start-btn').onclick = () => {
             if (BS.mode === 'ai') {
-                bsRandomize(2);
-                BS.phase = 'battle';
-                BS.turn = 1;
+                bsRandomize(2); BS.phase = 'battle'; BS.turn = 1;
             } else if (BS.turn === 1 && BS.ships[2].length < 5) {
-                BS.turn = 2;
-                BS.selectedShip = 'carrier';
-                bsShowPrivacy('Pass the Screen to Player 2', 'Place your fleet secretly while Player 1 looks away!');
+                BS.turn = 2; BS.selectedShip = 'carrier';
+                if (BS.seat === 'local') bsShowPrivacy('Pass the Screen to Player 2', 'Place your fleet secretly while Player 1 looks away!');
             } else {
-                BS.phase = 'battle';
-                BS.turn = 1;
-                bsShowPrivacy('Pass the Screen to Player 1', 'Both fleets are locked in! Start the battle.');
+                BS.phase = 'battle'; BS.turn = 1;
             }
             Sound.play('win');
             bsRenderFleetBar();
@@ -785,19 +875,22 @@
         };
         document.getElementById('bs-mode').onchange = bsInit;
         document.getElementById('bs-reset-btn').onclick = () => { Sound.play('click'); bsInit(); };
+        document.getElementById('bs-copy-btn').onclick = bsCopyDiscord;
+        document.getElementById('bs-chat-fire-btn').onclick = bsHandleChatFire;
+        document.getElementById('bs-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') bsHandleChatFire(); });
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key.toLowerCase() === 'r') document.getElementById('bs-rotate-btn').click();
+        });
+
         document.getElementById('bs-invite-btn').onclick = async () => {
-            if (typeof window.discordInvite === 'function' && window.isInsideDiscord) {
+            if (window.isInsideDiscord && typeof window.discordInvite === 'function') {
                 await window.discordInvite();
                 return;
             }
-            const room = new URLSearchParams(window.location.search).get('room') || `bs-${Math.random().toString(36).slice(2, 7)}`;
-            const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(room)}`;
-            BS.mode = 'pvp';
-            document.getElementById('bs-mode').value = 'pvp';
-            if (!BS.p1Id) BS.p1Id = window._bsClientId;
-            bsUpdateSeatBadge();
-            bsPushState();
-            copyToClipboard(`🚢 Join my **Battleship** game!\n${url}`, 'Invite link copied! Paste in Discord.');
+            const url = new URL(window.location.href);
+            if (!url.searchParams.get('room')) url.searchParams.set('room', `bs-${Math.random().toString(36).slice(2, 7)}`);
+            copyToClipboard(url.toString(), 'Invite link copied! Paste in Discord.');
         };
 
         window.addEventListener('discord-pvp-update', (e) => {
@@ -810,27 +903,24 @@
             if (state.boards) BS.boards = state.boards;
             if (state.ships) BS.ships = state.ships;
             if (state.shots) BS.shots = state.shots;
-            BS.p1Id = state.p1Id || BS.p1Id;
-            BS.p2Id = state.p2Id || BS.p2Id;
-            if (BS.mode === 'pvp' && BS.p1Id && BS.p1Id !== window._bsClientId && !BS.p2Id) {
-                BS.p2Id = window._bsClientId;
+            if (state.p1Id) BS.p1Id = state.p1Id;
+            if (state.p2Id) BS.p2Id = state.p2Id;
+            if (BS.mode === 'pvp' && BS.p1Id && !BS.p2Id && CLIENT_ID !== BS.p1Id) {
+                BS.p2Id = CLIENT_ID;
                 bsPushState();
-                showToast('You joined as Player 2! 🚢');
             }
-            bsUpdateSeatBadge();
+            updateSeatBadge();
             bsRenderFleetBar();
             bsRenderGrids();
             bsUpdateStatus();
         });
 
         bsInit();
-        bsUpdateSeatBadge();
     </script>
 
-    <!-- Discord Activity Bridge (Public Client + Supabase Realtime) -->
+    <!-- Discord Activity Bridge (HTTP Polling + Database Presence — Zero WebSockets Needed) -->
     <script type="module">
         import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk";
-        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
         const DISCORD_CLIENT_ID = "1587947695883030693";
         const DIRECT_SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
@@ -838,10 +928,17 @@
 
         const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
         window.isInsideDiscord = isInsideDiscord;
-        // Inside Discord's Activity sandbox, route Supabase through the /supabase URL Mapping proxy
         const SUPABASE_URL = isInsideDiscord
             ? `${window.location.origin}/supabase`
             : DIRECT_SUPABASE_URL;
+        const REST_URL = `${SUPABASE_URL}/rest/v1/discord_games`;
+        const HEADERS = {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+        };
+
         let discordSdk = null;
         const isCanvasPreview =
             window.location.hostname.includes("scf.usercontent.goog") ||
@@ -853,10 +950,11 @@
         const urlParams = new URLSearchParams(window.location.search);
         const urlRoom = urlParams.get("room") || urlParams.get("instance_id");
         let instanceId = urlRoom || "battleship-room";
-        let supabase = null;
-        let activeChannel = null;
-        const clientId = Math.random().toString(36).slice(2, 10);
+        const clientId = window._bsClientId || Math.random().toString(36).slice(2, 10);
         const presenceBadge = document.getElementById("bs-presence-badge");
+        let pollTimer = null;
+        let lastUpdatedAt = null;
+        let latestState = null;
 
         function updatePresenceUI(count) {
             if (!presenceBadge) return;
@@ -872,65 +970,107 @@
             }
         }
 
-        window.discordSync = async function syncGameState(gameType, state) {
-            if (!supabase || isCanvasPreview) return;
-            try {
-                await supabase.from("discord_games").upsert({
+        async function fetchRoomRow() {
+            const res = await fetch(`${REST_URL}?instance_id=eq.${encodeURIComponent(instanceId)}&select=*`, {
+                method: "GET",
+                headers: HEADERS
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const rows = await res.json();
+            return rows && rows.length ? rows[0] : null;
+        }
+
+        async function upsertRoomRow(gameType, state) {
+            const res = await fetch(REST_URL, {
+                method: "POST",
+                headers: HEADERS,
+                body: JSON.stringify({
                     instance_id: instanceId,
                     game_type: gameType,
-                    state: { ...state, _sender: clientId },
-                    updated_at: new Date().toISOString(),
-                });
+                    state: state,
+                    updated_at: new Date().toISOString()
+                })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+
+        async function sendHeartbeat(existingState) {
+            const now = Date.now();
+            const base = existingState ? { ...existingState } : {};
+            const heartbeats = { ...(base._heartbeats || {}) };
+            heartbeats[clientId] = now;
+            Object.keys(heartbeats).forEach(id => {
+                if (now - heartbeats[id] > 12000) delete heartbeats[id];
+            });
+            base._heartbeats = heartbeats;
+            updatePresenceUI(Object.keys(heartbeats).length || 1);
+            await upsertRoomRow("battleship", base);
+            return base;
+        }
+
+        window.discordSync = async function syncGameState(gameType, state) {
+            if (isCanvasPreview) return;
+            try {
+                const heartbeats = { ...(latestState?._heartbeats || {}), [clientId]: Date.now() };
+                const merged = { ...state, _sender: clientId, _heartbeats: heartbeats };
+                latestState = merged;
+                await upsertRoomRow(gameType, merged);
+                updatePresenceUI(Object.keys(heartbeats).length || 1);
             } catch (err) {
-                console.warn("Sync skipped in preview:", err.message);
+                console.warn("HTTP sync error:", err.message);
             }
         };
 
-        async function subscribeRoom(roomId) {
-            if (!supabase || isCanvasPreview) return;
-            instanceId = roomId;
-            if (activeChannel) {
-                try { await supabase.removeChannel(activeChannel); } catch (e) {}
-            }
+        async function pollRoom() {
+            if (isCanvasPreview) return;
             try {
-                const { data } = await supabase
-                    .from("discord_games")
-                    .select("*")
-                    .eq("instance_id", instanceId)
-                    .maybeSingle();
-                if (data && data.state && data.game_type === "battleship") {
-                    window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: data.game_type, state: data.state } }));
+                const row = await fetchRoomRow();
+                if (!row || !row.state) {
+                    latestState = await sendHeartbeat(null);
+                    return;
                 }
-                activeChannel = supabase
-                    .channel(`game-${instanceId}`, {
-                        config: { presence: { key: clientId } }
-                    })
-                    .on("presence", { event: "sync" }, () => {
-                        const state = activeChannel.presenceState();
-                        updatePresenceUI(Object.keys(state).length || 1);
-                    })
-                    .on("postgres_changes", { event: "*", schema: "public", table: "discord_games", filter: `instance_id=eq.${instanceId}` }, (payload) => {
-                        if (payload.new?.state && payload.new.state._sender !== clientId && payload.new.game_type === "battleship") {
-                            window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: payload.new.game_type, state: payload.new.state } }));
-                        }
-                    })
-                    .subscribe(async (status) => {
-                        if (status === "SUBSCRIBED") {
-                            await activeChannel.track({ online_at: new Date().toISOString() });
-                        }
-                    });
+                latestState = row.state;
+                const now = Date.now();
+                const heartbeats = { ...(row.state._heartbeats || {}) };
+                const activeCount = Object.values(heartbeats).filter(ts => now - ts <= 12000).length;
+                updatePresenceUI(Math.max(1, activeCount));
+
+                if (!heartbeats[clientId] || now - heartbeats[clientId] > 4000) {
+                    await sendHeartbeat(row.state);
+                }
+
+                if (
+                    row.game_type === "battleship" &&
+                    row.updated_at !== lastUpdatedAt &&
+                    row.state._sender !== clientId
+                ) {
+                    lastUpdatedAt = row.updated_at;
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: row.game_type, state: row.state }
+                    }));
+                }
             } catch (err) {
-                console.warn("Realtime WebSocket unavailable in this preview:", err.message);
+                console.warn("HTTP poll error:", err.message);
+                if (presenceBadge) {
+                    presenceBadge.textContent = "🔴 Sync Error (Check Console)";
+                    presenceBadge.style.color = "#FF1C25";
+                }
             }
+        }
+
+        async function startHttpSync(roomId) {
+            instanceId = roomId;
+            if (pollTimer) clearInterval(pollTimer);
+            await pollRoom();
+            pollTimer = setInterval(pollRoom, 1500);
         }
 
         async function initDiscordActivity() {
             if (isCanvasPreview) {
-                console.info("Canvas Preview detected: Supabase Realtime WebSocket skipped (works live on GitHub Pages / Discord).");
+                console.info("Canvas Preview detected: HTTP polling skipped (works live on GitHub Pages / Discord).");
                 return;
             }
             try {
-                supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 if (isInsideDiscord) {
                     discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
                     await discordSdk.ready();
@@ -943,8 +1083,7 @@
                         }
                     };
                 }
-                // Connect to Supabase Realtime FIRST so OAuth cannot block players from seeing each other
-                await subscribeRoom(instanceId);
+                await startHttpSync(instanceId);
                 if (isInsideDiscord && discordSdk) {
                     try {
                         await discordSdk.commands.authorize({
