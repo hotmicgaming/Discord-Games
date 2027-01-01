@@ -289,6 +289,7 @@
             <div class="header-actions">
                 <a href="index.html" class="btn">← All Games</a>
                 <button id="bs-invite-btn" class="btn btn-indigo">🔗 Invite Player</button>
+                <span id="bs-presence-badge" class="btn" style="cursor:default; border-color:#2A333D; color:#9CA3AF;">⚪ 1 Online</span>
                 <span id="bs-seat-badge" class="btn" style="cursor:default; border-color:#2A333D; color:#FCBC45;">Seat: Local</span>
                 <button id="sound-toggle" class="btn">
                     <span id="sound-icon">🔊</span>
@@ -784,11 +785,11 @@
         };
         document.getElementById('bs-mode').onchange = bsInit;
         document.getElementById('bs-reset-btn').onclick = () => { Sound.play('click'); bsInit(); };
-        document.getElementById('bs-copy-btn').onclick = bsCopyDiscord;
-        document.getElementById('bs-chat-fire-btn').onclick = bsHandleChatFire;
-        document.getElementById('bs-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') bsHandleChatFire(); });
-
-        document.getElementById('bs-invite-btn').onclick = () => {
+        document.getElementById('bs-invite-btn').onclick = async () => {
+            if (typeof window.discordInvite === 'function' && window.isInsideDiscord) {
+                await window.discordInvite();
+                return;
+            }
             const room = new URLSearchParams(window.location.search).get('room') || `bs-${Math.random().toString(36).slice(2, 7)}`;
             const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(room)}`;
             BS.mode = 'pvp';
@@ -836,24 +837,45 @@
         const SUPABASE_ANON_KEY = "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
 
         const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+        window.isInsideDiscord = isInsideDiscord;
+        let discordSdk = null;
+        const isCanvasPreview = window.location.hostname.includes("scf.usercontent.goog") || window.location.hostname.includes("googleusercontent.com") || window.location.protocol === "about:";
         const urlRoom = new URLSearchParams(window.location.search).get("room");
         let instanceId = urlRoom || "battleship-room";
         let supabase = null;
         let activeChannel = null;
         const clientId = Math.random().toString(36).slice(2, 10);
+        const presenceBadge = document.getElementById("bs-presence-badge");
+
+        function updatePresenceUI(count) {
+            if (!presenceBadge) return;
+            if (count >= 2) {
+                presenceBadge.textContent = `🟢 ${count} Online (Room Ready)`;
+                presenceBadge.style.color = "#34D399";
+                presenceBadge.style.borderColor = "rgba(16, 185, 129, 0.5)";
+            } else {
+                presenceBadge.textContent = `🟡 ${count} Online (Waiting...)`;
+                presenceBadge.style.color = "#FCBC45";
+                presenceBadge.style.borderColor = "#2A333D";
+            }
+        }
 
         window.discordSync = async function syncGameState(gameType, state) {
-            if (!supabase) return;
-            await supabase.from("discord_games").upsert({
-                instance_id: instanceId,
-                game_type: gameType,
-                state: { ...state, _sender: clientId },
-                updated_at: new Date().toISOString(),
-            });
+            if (!supabase || isCanvasPreview) return;
+            try {
+                await supabase.from("discord_games").upsert({
+                    instance_id: instanceId,
+                    game_type: gameType,
+                    state: { ...state, _sender: clientId },
+                    updated_at: new Date().toISOString(),
+                });
+            } catch (err) {
+                console.warn("Sync skipped in preview:", err.message);
+            }
         };
 
         async function subscribeRoom(roomId) {
-            if (!supabase) return;
+            if (!supabase || isCanvasPreview) return;
             instanceId = roomId;
             if (activeChannel) {
                 try { await supabase.removeChannel(activeChannel); } catch (e) {}
@@ -868,25 +890,46 @@
                     window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: data.game_type, state: data.state } }));
                 }
                 activeChannel = supabase
-                    .channel(`game-${instanceId}`)
+                    .channel(`game-${instanceId}`, {
+                        config: { presence: { key: clientId } }
+                    })
+                    .on("presence", { event: "sync" }, () => {
+                        const state = activeChannel.presenceState();
+                        updatePresenceUI(Object.keys(state).length || 1);
+                    })
                     .on("postgres_changes", { event: "*", schema: "public", table: "discord_games", filter: `instance_id=eq.${instanceId}` }, (payload) => {
                         if (payload.new?.state && payload.new.state._sender !== clientId && payload.new.game_type === "battleship") {
                             window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: payload.new.game_type, state: payload.new.state } }));
                         }
                     })
-                    .subscribe();
+                    .subscribe(async (status) => {
+                        if (status === "SUBSCRIBED") {
+                            await activeChannel.track({ online_at: new Date().toISOString() });
+                        }
+                    });
             } catch (err) {
                 console.warn("Realtime WebSocket unavailable in this preview:", err.message);
             }
         }
 
         async function initDiscordActivity() {
+            if (isCanvasPreview) {
+                console.info("Canvas Preview detected: Supabase Realtime WebSocket skipped (works live on GitHub Pages / Discord).");
+                return;
+            }
             try {
                 supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 if (isInsideDiscord) {
-                    const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+                    discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
                     await discordSdk.ready();
                     instanceId = discordSdk.instanceId;
+                    window.discordInvite = async () => {
+                        try {
+                            await discordSdk.commands.openInviteDialog();
+                        } catch (err) {
+                            console.warn("Invite dialog error:", err);
+                        }
+                    };
                     await discordSdk.commands.authorize({
                         client_id: DISCORD_CLIENT_ID,
                         response_type: "code",
@@ -900,8 +943,3 @@
                 console.warn("Discord Activity init skipped:", err);
             }
         }
-
-        initDiscordActivity();
-    </script>
-</body>
-</html>
