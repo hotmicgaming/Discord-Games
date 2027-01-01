@@ -929,7 +929,7 @@
                 if (isInsideDiscord) {
                     discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
                     await discordSdk.ready();
-                    instanceId = discordSdk.instanceId;
+                    if (discordSdk.instanceId) instanceId = discordSdk.instanceId;
                     window.discordInvite = async () => {
                         try {
                             await discordSdk.commands.openInviteDialog();
@@ -937,17 +937,28 @@
                             console.warn("Invite dialog error:", err);
                         }
                     };
-                    await discordSdk.commands.authorize({
-                        client_id: DISCORD_CLIENT_ID,
-                        response_type: "code",
-                        state: "",
-                        prompt: "none",
-                        scope: ["identify"],
-                    });
                 }
+                // Connect to Supabase Realtime FIRST so OAuth cannot block players from seeing each other
                 await subscribeRoom(instanceId);
+                if (isInsideDiscord && discordSdk) {
+                    try {
+                        await discordSdk.commands.authorize({
+                            client_id: DISCORD_CLIENT_ID,
+                            response_type: "code",
+                            state: "",
+                            prompt: "none",
+                            scope: ["identify"],
+                        });
+                    } catch (authErr) {
+                        console.warn("Optional Discord authorize skipped:", authErr);
+                    }
+                }
             } catch (err) {
                 console.warn("Discord Activity init skipped:", err);
+                if (presenceBadge) {
+                    presenceBadge.textContent = "🔴 Sync Error (Check Console)";
+                    presenceBadge.style.color = "#FF1C25";
+                }
             }
         }
 
