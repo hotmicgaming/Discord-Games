@@ -22,26 +22,50 @@ app.use(express.static(path.join(__dirname)));
 // ------------------------------------------------------------------
 // 1. REAL-TIME MULTIPLAYER ROOMS (Socket.IO)
 // ------------------------------------------------------------------
-const rooms = new Map(); // roomId -> { p1Id, p2Id, state, online: Set }
+const rooms = new Map(); // roomId -> { p1Id, p2Id, gameType, state, online: Set }
 
 function getRoom(roomId) {
   if (!rooms.has(roomId)) {
-    rooms.set(roomId, { p1Id: null, p2Id: null, state: null, online: new Set() });
+    rooms.set(roomId, {
+      p1Id: null,
+      p2Id: null,
+      gameType: "battleship",
+      state: null,
+      online: new Set()
+    });
   }
   return rooms.get(roomId);
 }
+
+// Live list of active rooms for the Lobby (Join as P2 or Spectate)
+app.get("/api/rooms", (_req, res) => {
+  const active = [];
+  for (const [roomId, room] of rooms.entries()) {
+    if (room.online.size === 0 && !room.state) continue;
+    const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
+    active.push({
+      roomId,
+      gameType: room.gameType || "battleship",
+      online: room.online.size,
+      players,
+      phase: room.state?.phase || "waiting"
+    });
+  }
+  res.json(active);
+});
 
 io.on("connection", (socket) => {
   let currentRoomId = null;
   let currentPlayerId = null;
 
-  socket.on("join-room", ({ roomId, playerId }) => {
+  socket.on("join-room", ({ roomId, gameType, playerId }) => {
     if (!roomId) return;
     currentRoomId = roomId;
     currentPlayerId = playerId || socket.id;
     socket.join(roomId);
 
     const room = getRoom(roomId);
+    if (gameType) room.gameType = gameType;
     room.online.add(socket.id);
 
     // Assign P1 / P2 seats persistently by playerId
