@@ -839,8 +839,15 @@
         const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
         window.isInsideDiscord = isInsideDiscord;
         let discordSdk = null;
-        const isCanvasPreview = window.location.hostname.includes("scf.usercontent.goog") || window.location.hostname.includes("googleusercontent.com") || window.location.protocol === "about:";
-        const urlRoom = new URLSearchParams(window.location.search).get("room");
+        const isCanvasPreview =
+            window.location.hostname.includes("scf.usercontent.goog") ||
+            window.location.hostname.includes("googleusercontent.com") ||
+            window.location.protocol === "about:" ||
+            window.location.protocol === "blob:" ||
+            window.location.protocol === "data:" ||
+            window.origin === "null";
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlRoom = urlParams.get("room") || urlParams.get("instance_id");
         let instanceId = urlRoom || "battleship-room";
         let supabase = null;
         let activeChannel = null;
