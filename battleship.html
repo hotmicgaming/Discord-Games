@@ -511,15 +511,16 @@
         function updateSeatBadge() {
             const el = document.getElementById('bs-seat-badge');
             if (!el) return;
+            const myId = window._bsClientId || CLIENT_ID;
             if (BS.mode !== 'pvp' || (!BS.p1Id && !BS.p2Id)) {
                 BS.seat = 'local';
                 el.textContent = 'Seat: Local';
                 el.style.color = '#9CA3AF';
-            } else if (BS.p1Id === CLIENT_ID) {
+            } else if (BS.p1Id === myId) {
                 BS.seat = 'p1';
                 el.textContent = 'Seat: Player 1';
                 el.style.color = '#FF8422';
-            } else if (BS.p2Id === CLIENT_ID) {
+            } else if (BS.p2Id === myId) {
                 BS.seat = 'p2';
                 el.textContent = 'Seat: Player 2';
                 el.style.color = '#FCBC45';
@@ -972,6 +973,20 @@
             // Keep Battleship's local CLIENT_ID in sync with the saved persistent ID
             window._bsClientId = playerId;
 
+            function updatePresenceUI(count) {
+                if (!presenceBadge) return;
+                const shortRoom = String(roomId).slice(-6);
+                if (count >= 2) {
+                    presenceBadge.textContent = `🟢 ${count} Online (${shortRoom})`;
+                    presenceBadge.style.color = "#34D399";
+                    presenceBadge.style.borderColor = "rgba(16, 185, 129, 0.5)";
+                } else {
+                    presenceBadge.textContent = `🟡 ${count} Online (${shortRoom})`;
+                    presenceBadge.style.color = "#FCBC45";
+                    presenceBadge.style.borderColor = "#2A333D";
+                }
+            }
+
             if (typeof io !== "function") {
                 const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
 
@@ -1011,20 +1026,6 @@
             // Always connect to the same origin so Discord's Activity proxy (*.discordsays.com) allows it
             const socket = io(window.location.origin, { transports: ["websocket", "polling"] });
             socket.emit("join-room", { roomId, gameType: "battleship", playerId });
-
-            function updatePresenceUI(count) {
-                if (!presenceBadge) return;
-                const shortRoom = String(roomId).slice(-6);
-                if (count >= 2) {
-                    presenceBadge.textContent = `🟢 ${count} Online (${shortRoom})`;
-                    presenceBadge.style.color = "#34D399";
-                    presenceBadge.style.borderColor = "rgba(16, 185, 129, 0.5)";
-                } else {
-                    presenceBadge.textContent = `🟡 ${count} Online (${shortRoom})`;
-                    presenceBadge.style.color = "#FCBC45";
-                    presenceBadge.style.borderColor = "#2A333D";
-                }
-            }
 
             socket.on("presence", ({ online }) => {
                 updatePresenceUI(online || 1);
