@@ -32,8 +32,70 @@ function getRoom(roomId) {
       p2Id: null,
       gameType: "battleship",
       state: null,
-      online: new Set()
+      online: new Set(),
+      httpSeen: new Map() // playerId -> timestamp (ms)
     });
+  }
+  return rooms.get(roomId);
+}
+
+function pruneRoom(room) {
+  const now = Date.now();
+  if (room.httpSeen) {
+    for (const [pid, ts] of room.httpSeen.entries()) {
+      if (now - ts > 10000) room.httpSeen.delete(pid);
+    }
+  }
+  // If no one is connected via Socket.IO or recent HTTP poll, clear stale seats
+  const httpCount = room.httpSeen ? room.httpSeen.size : 0;
+  if (room.online.size === 0 && httpCount === 0) {
+    room.p1Id = null;
+    room.p2Id = null;
+  }
+  return Math.max(room.online.size, httpCount);
+}
+
+// Live list of active rooms for the Lobby (Join as P2 or Spectate)
+app.get("/api/rooms", (_req, res) => {
+  const active = [];
+  for (const [roomId, room] of rooms.entries()) {
+    const count = pruneRoom(room);
+    if (count === 0 && !room.state) continue;
+    const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
+    active.push({
+      roomId,
+      gameType: room.gameType || "battleship",
+      online: count,
+      players,
+      phase: room.state?.phase || "waiting"
+    });
+  }
+  res.json(active);
+});
+
+// HTTP fallback for Discord Activities if /socket.io/socket.io.js is blocked
+app.get("/api/room/:roomId", (req, res) => {
+  const room = getRoom(req.params.roomId);
+  const playerId = req.query.playerId || null;
+  if (req.query.gameType) room.gameType = req.query.gameType;
+  if (playerId) {
+    if (!room.httpSeen) room.httpSeen = new Map();
+    room.httpSeen.set(playerId, Date.now());
+  }
+  const onlineCount = pruneRoom(room);
+
+  let seat = "spectator";
+  if (playerId) {
+    if (!room.p1Id || room.p1Id === playerId) {
+      room.p1Id = playerId;
+      seat = "p1";
+    } else if (!room.p2Id || room.p2Id === playerId) {
+      room.p2Id = playerId;
+      seat = "p2";
+    }
+  }
+  res.json({ seat, state: room.state, online: onlineCount });
+});
   }
   return rooms.get(roomId);
 }
