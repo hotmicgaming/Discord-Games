@@ -973,10 +973,38 @@
             window._bsClientId = playerId;
 
             if (typeof io !== "function") {
-                if (presenceBadge) {
-                    presenceBadge.textContent = "🟡 Local Mode";
-                    presenceBadge.style.color = "#FCBC45";
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+
+                async function pollRoom() {
+                    try {
+                        const res = await fetch(`${apiUrl}?gameType=battleship&playerId=${encodeURIComponent(playerId)}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        updatePresenceUI(data.online || 1);
+                        if (data.state) {
+                            window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                detail: { gameType: "battleship", state: data.state }
+                            }));
+                        } else if (data.seat === "p1") {
+                            BS.p1Id = playerId;
+                            updateSeatBadge();
+                        } else if (data.seat === "p2") {
+                            BS.p2Id = playerId;
+                            updateSeatBadge();
+                        }
+                    } catch (e) {}
                 }
+
+                window.discordSync = (_gameType, state) => {
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "battleship", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
                 return;
             }
 
