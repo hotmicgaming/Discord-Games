@@ -177,6 +177,18 @@
     </header>
 
     <main class="container">
+        <!-- Live Active Matches (Join as P2 or Spectate) -->
+        <section id="live-rooms-section" class="leaderboard" style="margin-top:0; margin-bottom:24px; border-color:#FF8422;">
+            <div class="lb-header">
+                <div>
+                    <h3 class="lb-title">🔴 Live Matches — Join or Spectate</h3>
+                    <div id="live-rooms-status" class="lb-status">Checking for active games...</div>
+                </div>
+                <button id="live-rooms-refresh" class="lb-refresh" type="button">↻ Refresh</button>
+            </div>
+            <div id="live-rooms-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+        </section>
+
         <div class="hero">
             <h2>Pick a Game to Launch</h2>
             <p>Each game runs on its own clean, standalone page.</p>
@@ -381,6 +393,49 @@
 
         document.getElementById('lb-refresh-btn').onclick = loadLeaderboard;
         loadLeaderboard();
+
+        // 3. Live Active Matches (from /api/rooms on Railway server.js)
+        async function loadLiveRooms() {
+            const listEl = document.getElementById('live-rooms-list');
+            const statusEl = document.getElementById('live-rooms-status');
+            if (!listEl || !statusEl) return;
+            try {
+                const res = await fetch('/api/rooms');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const rooms = await res.json();
+                if (!rooms.length) {
+                    statusEl.textContent = 'No active matches yet — click Battleship below to start one!';
+                    listEl.innerHTML = '';
+                    return;
+                }
+                statusEl.textContent = `${rooms.length} live room${rooms.length === 1 ? '' : 's'} — click to join or watch!`;
+                const baseParams = new URLSearchParams(window.location.search);
+                const playerName = (nameInput.value || '').trim();
+                if (playerName) baseParams.set('player', playerName);
+
+                listEl.innerHTML = rooms.map(r => {
+                    const params = new URLSearchParams(baseParams);
+                    params.set('room', r.roomId);
+                    const file = `${r.gameType || 'battleship'}.html`;
+                    const isFull = r.players >= 2;
+                    const label = isFull ? '👀 Spectate Match' : '⚔️ Join as Player 2';
+                    const btnBg = isFull ? '#0EA5E9' : '#FF8422';
+                    return `
+                        <a href="${file}?${params.toString()}" style="display:inline-flex;align-items:center;gap:10px;background:#121619;border:1px solid #2A333D;border-radius:12px;padding:10px 14px;font-size:0.8rem;">
+                            <span style="font-weight:900;color:#FFFFFF;">🚢 ${r.gameType.toUpperCase()}</span>
+                            <span style="color:#9CA3AF;font-family:monospace;">${r.online} online</span>
+                            <span style="background:${btnBg};color:#121619;font-weight:900;padding:4px 10px;border-radius:8px;">${label}</span>
+                        </a>
+                    `;
+                }).join('');
+            } catch (err) {
+                statusEl.textContent = 'Live room browser active once deployed on Railway.';
+                listEl.innerHTML = '';
+            }
+        }
+        document.getElementById('live-rooms-refresh').onclick = loadLiveRooms;
+        loadLiveRooms();
+        setInterval(loadLiveRooms, 5000);
     </script>
 </body>
 </html>
