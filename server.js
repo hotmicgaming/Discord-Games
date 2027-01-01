@@ -131,32 +131,46 @@ if (DISCORD_BOT_TOKEN) {
   });
 
   client.on("interactionCreate", async (interaction) => {
-    if (!interaction.isChatInputCommand() || interaction.commandName !== "play") return;
+    if (interaction.isChatInputCommand() && interaction.commandName === "play") {
+      const key = interaction.options.getString("game");
+      const game = GAMES[key];
+      if (!game) return;
 
-    const key = interaction.options.getString("game");
-    const game = GAMES[key];
-    if (!game) return;
+      const roomId = `ch-${interaction.channelId}`;
 
-    const roomId = `ch-${interaction.channelId}`;
-    const gameUrl = `${BASE_URL}${game.file}?room=${encodeURIComponent(roomId)}`;
+      const embed = new EmbedBuilder()
+        .setColor(0xff8422)
+        .setTitle(`${game.emoji} ${game.name}`)
+        .setDescription(
+          `**${interaction.user.username}** started a game of **${game.name}**!\n\nClick below to **play or spectate live inside Discord**.`
+        )
+        .setFooter({ text: `Room: ${roomId}` });
 
-    const embed = new EmbedBuilder()
-      .setColor(0xff8422)
-      .setTitle(`${game.emoji} ${game.name}`)
-      .setDescription(
-        `**${interaction.user.username}** started a game of **${game.name}**!\n\nClick the button below to join the live room.`
-      )
-      .setFooter({ text: `Room: ${roomId}` });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`launch_${key}`)
+          .setLabel(`Play / Spectate ${game.name}`)
+          .setEmoji(game.emoji)
+          .setStyle(ButtonStyle.Primary)
+      );
 
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setLabel(`Play ${game.name}`)
-        .setEmoji(game.emoji)
-        .setStyle(ButtonStyle.Link)
-        .setURL(gameUrl)
-    );
+      await interaction.reply({ embeds: [embed], components: [row] });
+      return;
+    }
 
-    await interaction.reply({ embeds: [embed], components: [row] });
+    if (interaction.isButton() && interaction.customId.startsWith("launch_")) {
+      try {
+        // Opens the Activity directly inside Discord for players & spectators
+        await interaction.launchActivity();
+      } catch (err) {
+        console.error("Failed to launch Discord Activity:", err);
+        await interaction.reply({
+          content:
+            "⚠️ Could not launch the Activity inside Discord. Make sure **Activities** is enabled and `/` is mapped to your Railway domain in the Discord Developer Portal.",
+          ephemeral: true
+        });
+      }
+    }
   });
 
   client.login(DISCORD_BOT_TOKEN).catch((err) => {
