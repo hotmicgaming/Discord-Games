@@ -833,11 +833,15 @@
         import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
         const DISCORD_CLIENT_ID = "1587947695883030693";
-        const SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
+        const DIRECT_SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
 
         const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
         window.isInsideDiscord = isInsideDiscord;
+        // Inside Discord's Activity sandbox, route Supabase through the /supabase URL Mapping proxy
+        const SUPABASE_URL = isInsideDiscord
+            ? `${window.location.origin}/supabase`
+            : DIRECT_SUPABASE_URL;
         let discordSdk = null;
         const isCanvasPreview =
             window.location.hostname.includes("scf.usercontent.goog") ||
@@ -856,12 +860,13 @@
 
         function updatePresenceUI(count) {
             if (!presenceBadge) return;
+            const shortRoom = String(instanceId).slice(0, 8);
             if (count >= 2) {
-                presenceBadge.textContent = `🟢 ${count} Online (Room Ready)`;
+                presenceBadge.textContent = `🟢 ${count} Online (${shortRoom})`;
                 presenceBadge.style.color = "#34D399";
                 presenceBadge.style.borderColor = "rgba(16, 185, 129, 0.5)";
             } else {
-                presenceBadge.textContent = `🟡 ${count} Online (Waiting...)`;
+                presenceBadge.textContent = `🟡 ${count} Online (${shortRoom})`;
                 presenceBadge.style.color = "#FCBC45";
                 presenceBadge.style.borderColor = "#2A333D";
             }
