@@ -96,46 +96,6 @@ app.get("/api/room/:roomId", (req, res) => {
   }
   res.json({ seat, state: room.state, online: onlineCount });
 });
-  }
-  return rooms.get(roomId);
-}
-
-// Live list of active rooms for the Lobby (Join as P2 or Spectate)
-app.get("/api/rooms", (_req, res) => {
-  const active = [];
-  for (const [roomId, room] of rooms.entries()) {
-    if (room.online.size === 0 && !room.state) continue;
-    const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
-    active.push({
-      roomId,
-      gameType: room.gameType || "battleship",
-      online: room.online.size,
-      players,
-      phase: room.state?.phase || "waiting"
-    });
-  }
-  res.json(active);
-});
-
-// HTTP fallback for Discord Activities if /socket.io/socket.io.js is blocked
-app.get("/api/room/:roomId", (req, res) => {
-  const room = getRoom(req.params.roomId);
-  const playerId = req.query.playerId || null;
-  if (req.query.gameType) room.gameType = req.query.gameType;
-
-  let seat = "spectator";
-  if (playerId) {
-    if (!room.p1Id || room.p1Id === playerId) {
-      room.p1Id = playerId;
-      seat = "p1";
-    } else if (!room.p2Id || room.p2Id === playerId) {
-      room.p2Id = playerId;
-      seat = "p2";
-    }
-  }
-  const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
-  res.json({ seat, state: room.state, online: Math.max(room.online.size, players) });
-});
 
 app.post("/api/room/:roomId", (req, res) => {
   const room = getRoom(req.params.roomId);
