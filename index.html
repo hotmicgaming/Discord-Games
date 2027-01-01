@@ -394,13 +394,13 @@
         document.getElementById('lb-refresh-btn').onclick = loadLeaderboard;
         loadLeaderboard();
 
-        // 3. Live Active Matches (from /api/rooms on Railway server.js)
+        // 3. Live Active Matches (from /api/rooms on server.js)
         async function loadLiveRooms() {
             const listEl = document.getElementById('live-rooms-list');
             const statusEl = document.getElementById('live-rooms-status');
             if (!listEl || !statusEl) return;
             try {
-                const res = await fetch('/api/rooms');
+                const res = await fetch('/api/rooms', { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const rooms = await res.json();
                 if (!rooms.length) {
@@ -429,7 +429,7 @@
                     `;
                 }).join('');
             } catch (err) {
-                statusEl.textContent = 'No active matches right now — pick a game below to start!';
+                statusEl.textContent = `Live room list unavailable (${err.message}) — pick a game below to start!`;
                 listEl.innerHTML = '';
             }
         }
