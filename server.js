@@ -1,12 +1,10 @@
 const express = require("express");
 const http = require("http");
-const path = require("path");
 const { Server } = require("socket.io");
+const path = require("path");
 const {
   Client,
   GatewayIntentBits,
-  REST,
-  Routes,
   SlashCommandBuilder,
   ActionRowBuilder,
   ButtonBuilder,
@@ -14,10 +12,78 @@ const {
   EmbedBuilder
 } = require("discord.js");
 
-const PORT = process.env.PORT || 3000;
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: "*" } });
+
+// Serve index.html and all game .html files directly from the repo root
+app.use(express.static(path.join(__dirname)));
+
+// ------------------------------------------------------------------
+// 1. REAL-TIME MULTIPLAYER ROOMS (Socket.IO)
+// ------------------------------------------------------------------
+const rooms = new Map(); // roomId -> { p1Id, p2Id, state, online: Set }
+
+function getRoom(roomId) {
+  if (!rooms.has(roomId)) {
+    rooms.set(roomId, { p1Id: null, p2Id: null, state: null, online: new Set() });
+  }
+  return rooms.get(roomId);
+}
+
+io.on("connection", (socket) => {
+  let currentRoomId = null;
+  let currentPlayerId = null;
+
+  socket.on("join-room", ({ roomId, playerId }) => {
+    if (!roomId) return;
+    currentRoomId = roomId;
+    currentPlayerId = playerId || socket.id;
+    socket.join(roomId);
+
+    const room = getRoom(roomId);
+    room.online.add(socket.id);
+
+    // Assign P1 / P2 seats persistently by playerId
+    let seat = "spectator";
+    if (!room.p1Id || room.p1Id === currentPlayerId) {
+      room.p1Id = currentPlayerId;
+      seat = "p1";
+    } else if (!room.p2Id || room.p2Id === currentPlayerId) {
+      room.p2Id = currentPlayerId;
+      seat = "p2";
+    }
+
+    socket.emit("room-init", {
+      seat,
+      state: room.state,
+      online: room.online.size
+    });
+
+    io.to(roomId).emit("presence", { online: room.online.size });
+  });
+
+  socket.on("state-update", (state) => {
+    if (!currentRoomId || !state) return;
+    const room = getRoom(currentRoomId);
+    room.state = state;
+    socket.to(currentRoomId).emit("state-update", state);
+  });
+
+  socket.on("disconnect", () => {
+    if (!currentRoomId) return;
+    const room = rooms.get(currentRoomId);
+    if (!room) return;
+    room.online.delete(socket.id);
+    io.to(currentRoomId).emit("presence", { online: room.online.size });
+  });
+});
+
+// ------------------------------------------------------------------
+// 2. DISCORD SLASH COMMAND BOT (/play)
+// ------------------------------------------------------------------
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
-const CLIENT_ID = process.env.CLIENT_ID || "1587947695883030693";
-const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
+const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "") + "/";
 
 const GAMES = {
   battleship: { name: "Battleship", emoji: "🚢", file: "battleship.html" },
@@ -34,94 +100,76 @@ const GAMES = {
   dots: { name: "Dots & Boxes", emoji: "🔲", file: "dots.html" }
 };
 
-// 1. Web Server + Socket.IO Real-Time Rooms
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
+const playCommand = new SlashCommandBuilder()
+  .setName("play")
+  .setDescription("Launch a multiplayer game for the server!")
+  .addStringOption((option) =>
+    option
+      .setName("game")
+      .setDescription("Which game do you want to play?")
+      .setRequired(true)
+      .addChoices(
+        ...Object.entries(GAMES).map(([key, info]) => ({
+          name: `${info.emoji} ${info.name}`,
+          value: key
+        }))
+      )
+  );
 
-// Serve all your existing HTML files (index.html, battleship.html, etc.)
-app.use(express.static(path.join(__dirname)));
-
-// In-memory rooms (survives players leaving and rejoining)
-const rooms = {};
-
-io.on("connection", (socket) => {
-  socket.on("join-room", ({ roomId, gameType, playerId }) => {
-    socket.join(roomId);
-    if (!rooms[roomId]) {
-      rooms[roomId] = { gameType, state: null, seats: { p1: null, p2: null }, players: new Set() };
-    }
-    const room = rooms[roomId];
-    room.players.add(socket.id);
-
-    // Assign P1 / P2 / Spectator automatically
-    if (!room.seats.p1) room.seats.p1 = playerId;
-    else if (!room.seats.p2 && room.seats.p1 !== playerId) room.seats.p2 = playerId;
-
-    const seat =
-      room.seats.p1 === playerId ? "p1" :
-      room.seats.p2 === playerId ? "p2" : "spectator";
-
-    socket.emit("room-init", { seat, state: room.state, online: room.players.size });
-    io.to(roomId).emit("presence", { online: room.players.size });
-
-    socket.on("state-update", (newState) => {
-      room.state = newState;
-      socket.to(roomId).emit("state-update", newState);
-    });
-
-    socket.on("disconnect", () => {
-      room.players.delete(socket.id);
-      io.to(roomId).emit("presence", { online: room.players.size });
-    });
-  });
-});
-
-server.listen(PORT, () => console.log(`✅ Game Hub running at ${BASE_URL}`));
-
-// 2. Discord /play Bot
 if (DISCORD_BOT_TOKEN) {
-  const playCommand = new SlashCommandBuilder()
-    .setName("play")
-    .setDescription("Launch a multiplayer game for the server!")
-    .addStringOption((option) =>
-      option
-        .setName("game")
-        .setDescription("Which game do you want to play?")
-        .setRequired(true)
-        .addChoices(...Object.entries(GAMES).map(([value, g]) => ({ name: `${g.emoji} ${g.name}`, value })))
-    );
-
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-  client.once("ready", async () => {
+  client.once("clientReady", async () => {
     console.log(`✅ Bot logged in as ${client.user.tag}`);
-    const rest = new REST({ version: "10" }).setToken(DISCORD_BOT_TOKEN);
-    await rest.put(Routes.applicationCommands(CLIENT_ID), { body: [playCommand.toJSON()] });
-    console.log("✅ /play command registered!");
+    try {
+      // Uses create() instead of bulk put() so Discord's Activity Entry Point command is preserved
+      await client.application.commands.create(playCommand.toJSON());
+      console.log("✅ /play command registered!");
+    } catch (err) {
+      console.error("Failed to register /play command:", err);
+    }
   });
 
   client.on("interactionCreate", async (interaction) => {
     if (!interaction.isChatInputCommand() || interaction.commandName !== "play") return;
-    const game = GAMES[interaction.options.getString("game")];
+
+    const key = interaction.options.getString("game");
+    const game = GAMES[key];
     if (!game) return;
 
-    const roomId = `ch-${interaction.channelId}-${Date.now().toString(36)}`;
-    const url = `${BASE_URL}/${game.file}?room=${encodeURIComponent(roomId)}`;
+    const roomId = `ch-${interaction.channelId}`;
+    const gameUrl = `${BASE_URL}${game.file}?room=${encodeURIComponent(roomId)}`;
 
     const embed = new EmbedBuilder()
       .setColor(0xff8422)
       .setTitle(`${game.emoji} ${game.name}`)
-      .setDescription(`**${interaction.user.username}** started a match!\nClick below to join **Room ${roomId.slice(-5)}**.`);
+      .setDescription(
+        `**${interaction.user.username}** started a game of **${game.name}**!\n\nClick the button below to join the live room.`
+      )
+      .setFooter({ text: `Room: ${roomId}` });
 
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel(`Join ${game.name}`).setEmoji(game.emoji).setStyle(ButtonStyle.Link).setURL(url)
+      new ButtonBuilder()
+        .setLabel(`Play ${game.name}`)
+        .setEmoji(game.emoji)
+        .setStyle(ButtonStyle.Link)
+        .setURL(gameUrl)
     );
 
     await interaction.reply({ embeds: [embed], components: [row] });
   });
 
-  client.login(DISCORD_BOT_TOKEN);
+  client.login(DISCORD_BOT_TOKEN).catch((err) => {
+    console.error("Discord login failed:", err);
+  });
 } else {
-  console.log("⚠️ Set DISCORD_BOT_TOKEN in Environment Variables to turn on the /play bot.");
+  console.log("⚠️ Set DISCORD_BOT_TOKEN in Railway Variables to enable the /play bot.");
 }
+
+// ------------------------------------------------------------------
+// 3. START SERVER
+// ------------------------------------------------------------------
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`✅ Game Hub running at ${BASE_URL} (port ${PORT})`);
+});
