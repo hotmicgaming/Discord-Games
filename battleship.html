@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battleship — Discord Game Hub</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        a { text-decoration: none; color: inherit; }
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; background: none; border: none; color: inherit; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        kbd, code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+        .hidden { display: none !important; }
+        header {
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .logo {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #FF8422, #FF1C25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem;
+        }
+        .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.75rem; color: #9CA3AF; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+        .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px; }
+        .card {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 16px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid #2A333D;
+            background: #121619;
+            color: #E5E7EB;
+            transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .btn:hover:not(:disabled) { border-color: #FF8422; color: #FFFFFF; }
+        .btn:active:not(:disabled) { transform: scale(0.96); }
+        .btn-primary {
+            background: #FF8422;
+            border-color: #FF8422;
+            color: #121619;
+            font-weight: 800;
+        }
+        .btn-primary:hover:not(:disabled) { background: #F97316; border-color: #F97316; color: #121619; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; border-color: #6366F1; }
+
+        select, input[type="text"] {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 7px 10px;
+            color: #FFFFFF;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        #bs-status { font-size: 1rem; font-weight: 800; color: #FF8422; }
+        .hint { font-size: 0.75rem; color: #9CA3AF; margin-top: 3px; }
+        .hint kbd {
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            color: #E5E7EB;
+        }
+        .fleet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .ship-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid #2A333D;
+            background: #121619;
+            color: #D1D5DB;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .ship-btn.selected { border-color: #FF8422; background: rgba(255, 132, 34, 0.2); color: #FFFFFF; }
+        .ship-btn.placed { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.12); color: #6EE7B7; }
+        .ship-thumb { width: 48px; height: 16px; display: inline-block; }
+
+        .privacy-screen {
+            max-width: 420px;
+            margin: 24px auto;
+            background: #1A2026;
+            border: 2px solid #FF8422;
+            border-radius: 22px;
+            padding: 28px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        .boards {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media (min-width: 960px) {
+            .boards { grid-template-columns: 1fr 1fr; }
+        }
+        .board-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 0.88rem;
+            font-weight: 800;
+        }
+        .bs-board-wrap { position: relative; width: 100%; max-width: 430px; margin: 0 auto; }
+        .bs-axis-wrap {
+            display: grid;
+            grid-template-columns: 22px 1fr;
+            gap: 4px;
+            align-items: center;
+        }
+        .bs-cols {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            font-size: 10px;
+            font-family: ui-monospace, monospace;
+            font-weight: 700;
+            color: #9CA3AF;
+            text-align: center;
+        }
+        .bs-rows {
+            display: grid;
+            grid-template-rows: repeat(10, 1fr);
+            font-size: 10px;
+            font-family: ui-monospace, monospace;
+            font-weight: 700;
+            color: #9CA3AF;
+            text-align: center;
+            height: 100%;
+            align-items: center;
+        }
+        .bs-grid-stage { position: relative; width: 100%; }
+        .bs-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            aspect-ratio: 1 / 1;
+            gap: 2px;
+            background-color: #0D1216;
+            border-radius: 12px;
+            padding: 2px;
+            position: relative;
+            z-index: 1;
+        }
+        .bs-cell {
+            background: linear-gradient(145deg, #162636, #101C28);
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .bs-cell:hover { background: #213A52; }
+        .bs-ships-layer, .bs-effects-layer { position: absolute; inset: 0; pointer-events: none; }
+        .bs-ships-layer { z-index: 2; }
+        .bs-effects-layer {
+            z-index: 3;
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 2px;
+            padding: 2px;
+        }
+        .bs-ship-overlay {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+        }
+        .bs-ship-overlay.preview-valid svg { opacity: 0.75; filter: drop-shadow(0 0 6px #FCBC45); }
+        .bs-ship-overlay.preview-invalid svg { opacity: 0.65; filter: drop-shadow(0 0 6px #FF1C25); }
+        .bs-ship-overlay.sunk svg { filter: grayscale(0.6) brightness(0.65) drop-shadow(0 0 8px rgba(255, 28, 37, 0.8)); }
+        .bs-effect-cell { display: flex; align-items: center; justify-content: center; }
+        .bs-hit-marker {
+            width: 68%;
+            height: 68%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #FCBC45 0%, #FF8422 40%, #FF1C25 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(255, 28, 37, 0.9);
+            animation: popIn 0.25s ease-out;
+        }
+        .bs-miss-marker {
+            width: 34%;
+            height: 34%;
+            border-radius: 9999px;
+            background-color: rgba(148, 163, 184, 0.75);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.2); opacity: 0; }
+            70% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .chat-bar {
+            max-width: 440px;
+            margin: 18px auto 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.55);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+        }
+        .toast-hide { opacity: 0; transform: translateY(8px); }
+        .toast-show { opacity: 1; transform: translateY(0); }
+        .toast-info { background: #FF8422; color: #121619; }
+        .toast-error { background: #FF1C25; color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="logo">🚢</div>
+                <div>
+                    <h1>Battleship</h1>
+                    <p>Secret Fleet Placement • AI or 2P Pass &amp; Play</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="index.html" class="btn">← All Games</a>
+                <button id="sound-toggle" class="btn">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="card toolbar">
+            <div>
+                <div id="bs-status">Phase: Player 1 — Place Your Fleet!</div>
+                <div class="hint">Select a ship below, press <kbd>R</kbd> to rotate, or randomize.</div>
+            </div>
+            <div class="header-actions">
+                <select id="bs-mode">
+                    <option value="ai">vs AI Bot</option>
+                    <option value="pvp">2P Pass &amp; Play</option>
+                </select>
+                <button id="bs-rotate-btn" class="btn">↻ Rotate (H)</button>
+                <button id="bs-random-btn" class="btn">🎲 Randomize</button>
+                <button id="bs-start-btn" class="btn btn-primary" disabled>⚔️ Start Battle</button>
+                <button id="bs-copy-btn" class="btn btn-indigo">📋 Copy Grid</button>
+                <button id="bs-reset-btn" class="btn">🔄 Reset</button>
+            </div>
+        </div>
+
+        <div id="bs-fleet-bar" class="fleet-bar"></div>
+
+        <div id="bs-privacy-screen" class="privacy-screen hidden">
+            <div style="font-size:2.4rem; margin-bottom:10px;">🙈</div>
+            <h3 id="bs-privacy-title" style="margin:0 0 8px; font-size:1.25rem; font-weight:900; color:#FFFFFF;">Pass the Screen to Player 2</h3>
+            <p id="bs-privacy-desc" style="margin:0 0 20px; font-size:0.8rem; color:#9CA3AF;">Enemy ships stay completely hidden between turns.</p>
+            <button id="bs-privacy-ready-btn" class="btn btn-primary" style="padding:10px 22px; font-size:0.85rem;">I'm Ready — Show My Board</button>
+        </div>
+
+        <div id="bs-grids-wrap" class="boards">
+            <div class="card">
+                <div class="board-head">
+                    <span>🛡️ Your Fleet</span>
+                    <span id="bs-own-ships-left" style="color:#34D399; font-family:ui-monospace,monospace; font-size:0.75rem;">0/5 placed</span>
+                </div>
+                <div class="bs-board-wrap">
+                    <div class="bs-axis-wrap">
+                        <div></div>
+                        <div class="bs-cols"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
+                        <div class="bs-rows"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                        <div class="bs-grid-stage">
+                            <div id="bs-own-grid" class="bs-grid"></div>
+                            <div id="bs-own-ships-layer" class="bs-ships-layer"></div>
+                            <div id="bs-preview-layer" class="bs-ships-layer"></div>
+                            <div id="bs-own-effects-layer" class="bs-effects-layer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="board-head">
+                    <span>🎯 Enemy Waters</span>
+                    <span id="bs-target-ships-left" style="color:#FCBC45; font-family:ui-monospace,monospace; font-size:0.75rem;">5/5 afloat</span>
+                </div>
+                <div class="bs-board-wrap">
+                    <div class="bs-axis-wrap">
+                        <div></div>
+                        <div class="bs-cols"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span></div>
+                        <div class="bs-rows"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                        <div class="bs-grid-stage">
+                            <div id="bs-target-grid" class="bs-grid"></div>
+                            <div id="bs-target-ships-layer" class="bs-ships-layer"></div>
+                            <div id="bs-target-effects-layer" class="bs-effects-layer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card chat-bar">
+            <span style="font-size:0.75rem; font-weight:800; color:#FF8422; text-transform:uppercase; letter-spacing:0.05em;">💬 Chat Fire:</span>
+            <input id="bs-chat-input" type="text" maxlength="4" placeholder="e.g. B4" style="width:92px; text-align:center; text-transform:uppercase; font-family:ui-monospace,monospace;">
+            <button id="bs-chat-fire-btn" class="btn btn-primary">Fire!</button>
+        </div>
+    </main>
+
+    <div id="toast" class="toast-hide toast-info"></div>
+
+    <script>
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'hit') {
+                        o.type = 'sawtooth';
+                        o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+                        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        o.start(now); o.stop(now + 0.27);
+                    } else if (type === 'miss') {
+                        o.type = 'sine';
+                        o.frequency.setValueAtTime(300, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+                        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        o.start(now); o.stop(now + 0.16);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `toast-show ${type === 'error' ? 'toast-error' : 'toast-info'}`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { el.className = 'toast-hide toast-info'; }, 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied for Discord!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); }
+            catch (e) { showToast('Could not copy automatically', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        const SHIPS_DEF = [
+            { id: 'carrier', name: 'Carrier', size: 5 },
+            { id: 'battleship', name: 'Battleship', size: 4 },
+            { id: 'cruiser', name: 'Cruiser', size: 3 },
+            { id: 'sub', name: 'Submarine', size: 3 },
+            { id: 'destroyer', name: 'Destroyer', size: 2 }
+        ];
+
+        function getShipSVG(id) {
+            const svgs = {
+                carrier: `<svg viewBox="0 0 200 40" preserveAspectRatio="none" style="width:100%;height:100%;">
+                    <path d="M6,10 L178,3 L194,9 L197,20 L194,31 L178,37 L6,30 L2,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
+                    <path d="M12,13 L182,7 L190,14 L190,26 L182,33 L12,27 Z" fill="#1E293B"/>
+                    <line x1="16" y1="22" x2="176" y2="11" stroke="#FCBC45" stroke-width="1.8" stroke-dasharray="8,5"/>
+                    <rect x="74" y="25" width="38" height="9" rx="2" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+                    <rect x="82" y="27" width="12" height="5" rx="1" fill="#0F172A"/>
+                    <path d="M126,23 L135,21 L132,24 L135,27 L126,25 Z" fill="#FF8422"/>
+                </svg>`,
+                battleship: `<svg viewBox="0 0 160 40" preserveAspectRatio="none" style="width:100%;height:100%;">
+                    <path d="M5,20 Q24,4 66,5 L138,7 Q155,12 157,20 Q155,28 138,33 L66,35 Q24,36 5,20 Z" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
+                    <path d="M14,20 Q30,8 66,9 L134,11 Q147,15 148,20 Q147,25 134,29 L66,31 Q30,32 14,20 Z" fill="#1E293B"/>
+                    <rect x="58" y="11" width="44" height="18" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="1"/>
+                    <circle cx="44" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <line x1="24" y1="20" x2="40" y2="20" stroke="#E2E8F0" stroke-width="1.6"/>
+                    <circle cx="116" cy="20" r="6" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <line x1="120" y1="20" x2="137" y2="20" stroke="#E2E8F0" stroke-width="1.6"/>
+                </svg>`,
+                cruiser: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;">
+                    <path d="M4,20 Q22,7 54,7 L106,10 L115,20 L106,30 L54,33 Q22,33 4,20 Z" fill="#475569" stroke="#94A3B8" stroke-width="1.6"/>
+                    <rect x="46" y="12" width="32" height="16" rx="3" fill="#334155" stroke="#CBD5E1" stroke-width="1"/>
+                    <circle cx="19" cy="20" r="3.5" fill="#94A3B8"/>
+                    <line x1="10" y1="20" x2="17" y2="20" stroke="#F8FAFC" stroke-width="1.6"/>
+                    <circle cx="95" cy="20" r="6" fill="#334155" stroke="#FCBC45" stroke-width="1" stroke-dasharray="3,2"/>
+                </svg>`,
+                sub: `<svg viewBox="0 0 120 40" preserveAspectRatio="none" style="width:100%;height:100%;">
+                    <ellipse cx="60" cy="20" rx="54" ry="11.5" fill="#0F172A" stroke="#64748B" stroke-width="1.8"/>
+                    <rect x="46" y="13" width="24" height="14" rx="7" fill="#334155" stroke="#94A3B8" stroke-width="1.5"/>
+                    <circle cx="54" cy="20" r="2.2" fill="#FF8422"/>
+                    <circle cx="62" cy="20" r="1.5" fill="#38BDF8"/>
+                </svg>`,
+                destroyer: `<svg viewBox="0 0 80 40" preserveAspectRatio="none" style="width:100%;height:100%;">
+                    <polygon points="4,20 20,7 58,8 76,13 76,27 58,32 20,33" fill="#475569" stroke="#CBD5E1" stroke-width="1.6"/>
+                    <polygon points="28,13 52,13 58,20 52,27 28,27 24,20" fill="#64748B" stroke="#E2E8F0" stroke-width="1"/>
+                    <circle cx="17" cy="20" r="3.5" fill="#94A3B8"/>
+                    <line x1="8" y1="20" x2="15" y2="20" stroke="#F8FAFC" stroke-width="1.8"/>
+                </svg>`
+            };
+            return svgs[id] || svgs.destroyer;
+        }
+
+        const BS = { mode: 'ai', phase: 'place', turn: 1, winner: null, horizontal: true, selectedShip: 'carrier', boards: { 1: [], 2: [] }, ships: { 1: [], 2: [] }, shots: { 1: [], 2: [] } };
+        const emptyGrid = () => Array.from({ length: 10 }, () => Array(10).fill(null));
+
+        function bsInit() {
+            BS.mode = document.getElementById('bs-mode').value;
+            BS.phase = 'place'; BS.turn = 1; BS.winner = null; BS.selectedShip = 'carrier';
+            BS.boards = { 1: emptyGrid(), 2: emptyGrid() };
+            BS.ships = { 1: [], 2: [] };
+            BS.shots = { 1: Array.from({ length: 10 }, () => Array(10).fill(0)), 2: Array.from({ length: 10 }, () => Array(10).fill(0)) };
+            bsHidePrivacy(); bsRenderFleetBar(); bsRenderGrids(); bsUpdateStatus();
+        }
+
+        function bsShowPrivacy(title, desc) {
+            document.getElementById('bs-privacy-title').textContent = title;
+            document.getElementById('bs-privacy-desc').textContent = desc;
+            document.getElementById('bs-privacy-screen').classList.remove('hidden');
+            document.getElementById('bs-grids-wrap').classList.add('hidden');
+            document.getElementById('bs-fleet-bar').classList.add('hidden');
+        }
+        function bsHidePrivacy() {
+            document.getElementById('bs-privacy-screen').classList.add('hidden');
+            document.getElementById('bs-grids-wrap').classList.remove('hidden');
+            if (BS.phase === 'place') document.getElementById('bs-fleet-bar').classList.remove('hidden');
+        }
+        document.getElementById('bs-privacy-ready-btn').onclick = () => { Sound.play('click'); bsHidePrivacy(); bsRenderFleetBar(); bsRenderGrids(); bsUpdateStatus(); };
+
+        function bsCanPlace(player, size, r, c, horiz) {
+            for (let i = 0; i < size; i++) {
+                const nr = horiz ? r : r + i, nc = horiz ? c + i : c;
+                if (nr < 0 || nr >= 10 || nc < 0 || nc >= 10 || BS.boards[player][nr][nc]) return false;
+            }
+            return true;
+        }
+
+        function bsPlaceShip(player, def, r, c, horiz) {
+            BS.ships[player] = BS.ships[player].filter(s => s.id !== def.id);
+            for (let rr = 0; rr < 10; rr++) for (let cc = 0; cc < 10; cc++) if (BS.boards[player][rr][cc] === def.id) BS.boards[player][rr][cc] = null;
+            const cells = [];
+            for (let i = 0; i < def.size; i++) {
+                const nr = horiz ? r : r + i, nc = horiz ? c + i : c;
+                BS.boards[player][nr][nc] = def.id; cells.push({ r: nr, c: nc });
+            }
+            BS.ships[player].push({ id: def.id, name: def.name, size: def.size, r, c, horiz, cells, hits: 0, sunk: false });
+        }
+
+        function bsRandomize(player) {
+            BS.boards[player] = emptyGrid(); BS.ships[player] = [];
+            SHIPS_DEF.forEach(def => {
+                let placed = false, tries = 0;
+                while (!placed && tries < 200) {
+                    const horiz = Math.random() > 0.5, r = Math.floor(Math.random() * 10), c = Math.floor(Math.random() * 10);
+                    if (bsCanPlace(player, def.size, r, c, horiz)) { bsPlaceShip(player, def, r, c, horiz); placed = true; }
+                    tries++;
+                }
+            });
+        }
+
+        function bsRenderFleetBar() {
+            const bar = document.getElementById('bs-fleet-bar'); bar.innerHTML = '';
+            const viewer = BS.mode === 'ai' ? 1 : BS.turn;
+            const placedIds = new Set(BS.ships[viewer].map(s => s.id));
+            SHIPS_DEF.forEach(def => {
+                const btn = document.createElement('button');
+                btn.className = `ship-btn ${BS.selectedShip === def.id ? 'selected' : placedIds.has(def.id) ? 'placed' : ''}`;
+                btn.innerHTML = `<span class="ship-thumb">${getShipSVG(def.id)}</span><span>${def.name} (${def.size})</span>${placedIds.has(def.id) ? '✓' : ''}`;
+                btn.onclick = () => { if (BS.phase !== 'place') return; BS.selectedShip = def.id; Sound.play('click'); bsRenderFleetBar(); };
+                bar.appendChild(btn);
+            });
+            document.getElementById('bs-start-btn').disabled = BS.ships[viewer].length !== 5 || BS.phase !== 'place';
+        }
+
+        function renderShipOverlay(container, ship, extraClass = '') {
+            const div = document.createElement('div');
+            div.className = `bs-ship-overlay ${ship.sunk ? 'sunk' : ''} ${extraClass}`;
+            if (ship.horiz) {
+                div.style.left = `${ship.c * 10}%`; div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`; div.style.height = `10%`;
+            } else {
+                div.style.left = `${(ship.c + 1) * 10}%`; div.style.top = `${ship.r * 10}%`;
+                div.style.width = `${ship.size * 10}%`; div.style.height = `10%`;
+                div.style.transformOrigin = 'top left'; div.style.transform = 'rotate(90deg)';
+            }
+            div.innerHTML = getShipSVG(ship.id);
+            container.appendChild(div);
+        }
+
+        function bsRenderGrids() {
+            const active = BS.mode === 'ai' ? 1 : BS.turn;
+            const opp = active === 1 ? 2 : 1;
+            const ownGrid = document.getElementById('bs-own-grid'), ownShips = document.getElementById('bs-own-ships-layer'), ownFx = document.getElementById('bs-own-effects-layer'), previewLayer = document.getElementById('bs-preview-layer');
+            const targetGrid = document.getElementById('bs-target-grid'), targetShips = document.getElementById('bs-target-ships-layer'), targetFx = document.getElementById('bs-target-effects-layer');
+            ownGrid.innerHTML = ''; ownShips.innerHTML = ''; ownFx.innerHTML = ''; previewLayer.innerHTML = '';
+            targetGrid.innerHTML = ''; targetShips.innerHTML = ''; targetFx.innerHTML = '';
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div'); cell.className = 'bs-cell';
+                    if (BS.phase === 'place') {
+                        cell.onmouseenter = () => {
+                            previewLayer.innerHTML = '';
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip); if (!def) return;
+                            const valid = bsCanPlace(active, def.size, r, c, BS.horizontal);
+                            renderShipOverlay(previewLayer, { id: def.id, size: def.size, r, c, horiz: BS.horizontal }, valid ? 'preview-valid' : 'preview-invalid');
+                        };
+                        cell.onclick = () => {
+                            const def = SHIPS_DEF.find(d => d.id === BS.selectedShip); if (!def) return;
+                            if (!bsCanPlace(active, def.size, r, c, BS.horizontal)) { showToast('Cannot place ship there!', 'error'); return; }
+                            bsPlaceShip(active, def, r, c, BS.horizontal); Sound.play('click');
+                            const next = SHIPS_DEF.find(d => !BS.ships[active].some(s => s.id === d.id));
+                            if (next) BS.selectedShip = next.id;
+                            bsRenderFleetBar(); bsRenderGrids();
+                        };
+                    }
+                    ownGrid.appendChild(cell);
+
+                    const fx = document.createElement('div'); fx.className = 'bs-effect-cell';
+                    const s = BS.shots[opp][r][c];
+                    if (s === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (s === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    ownFx.appendChild(fx);
+                }
+            }
+            BS.ships[active].forEach(s => renderShipOverlay(ownShips, s));
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cell = document.createElement('div'); cell.className = 'bs-cell';
+                    if (BS.phase === 'battle' && !(BS.mode === 'ai' && BS.turn === 2)) {
+                        cell.onclick = () => { if (BS.shots[active][r][c] === 0) bsFire(active, opp, r, c); };
+                    }
+                    targetGrid.appendChild(cell);
+
+                    const fx = document.createElement('div'); fx.className = 'bs-effect-cell';
+                    const s = BS.shots[active][r][c];
+                    if (s === 2) fx.innerHTML = '<div class="bs-hit-marker"></div>';
+                    else if (s === 1) fx.innerHTML = '<div class="bs-miss-marker"></div>';
+                    targetFx.appendChild(fx);
+                }
+            }
+            BS.ships[opp].filter(s => s.sunk).forEach(s => renderShipOverlay(targetShips, s));
+            document.getElementById('bs-own-ships-left').textContent = `${BS.ships[active].filter(s => !s.sunk).length}/5 ${BS.phase === 'place' ? 'placed' : 'afloat'}`;
+            document.getElementById('bs-target-ships-left').textContent = `${BS.ships[opp].filter(s => !s.sunk).length}/5 afloat`;
+        }
+
+        function bsFire(attacker, defender, r, c) {
+            const coord = `${String.fromCharCode(65 + c)}${r + 1}`;
+            const shipId = BS.boards[defender][r][c];
+            if (shipId) {
+                BS.shots[attacker][r][c] = 2;
+                const ship = BS.ships[defender].find(s => s.id === shipId);
+                ship.hits++; Sound.play('hit');
+                if (ship.hits >= ship.size) { ship.sunk = true; showToast(`${coord}: SUNK ${ship.name.toUpperCase()}! 💥`); }
+                else showToast(`${coord}: HIT! 🔥`);
+            } else {
+                BS.shots[attacker][r][c] = 1; Sound.play('miss'); showToast(`${coord}: Miss 🌊`);
+            }
+
+            if (BS.ships[defender].every(s => s.sunk)) {
+                BS.phase = 'gameover'; BS.winner = attacker; Sound.play('win');
+                bsRenderGrids(); bsUpdateStatus(); return;
+            }
+            BS.turn = defender;
+            if (BS.mode === 'pvp' && BS.phase === 'battle') {
+                bsShowPrivacy(`Pass the Screen to Player ${BS.turn}`, `Player ${BS.turn}'s turn to fire! Enemy ships stay hidden.`);
+                bsUpdateStatus();
+            } else {
+                bsRenderGrids(); bsUpdateStatus();
+                if (BS.mode === 'ai' && BS.turn === 2 && BS.phase === 'battle') setTimeout(() => bsAiMove(), 550);
+            }
+        }
+
+        function bsAiMove() {
+            const avail = [];
+            for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (BS.shots[2][r][c] === 0) avail.push({ r, c });
+            if (!avail.length) return;
+            const pick = avail[Math.floor(Math.random() * avail.length)];
+            bsFire(2, 1, pick.r, pick.c);
+        }
+
+        function bsUpdateStatus() {
+            const st = document.getElementById('bs-status');
+            if (BS.phase === 'place') st.textContent = `Phase: Player ${BS.turn} — Place Your Fleet!`;
+            else if (BS.phase === 'battle') st.textContent = `Battle: ${BS.mode === 'ai' && BS.turn === 2 ? 'AI is aiming...' : `Player ${BS.turn}'s Turn to Fire!`}`;
+            else st.textContent = `🏆 Game Over — ${BS.mode === 'ai' && BS.winner === 2 ? 'AI Wins!' : `Player ${BS.winner} Wins!`}`;
+        }
+
+        function bsCopyDiscord() {
+            const p = BS.winner || 1;
+            let out = `🚢 **Battleship — Discord Game Hub**\n⬛ 🇦 🇧 🇨 🇩 🇪 🇫 🇬 🇭 🇮 🇯\n`;
+            for (let r = 0; r < 10; r++) {
+                let row = `${String(r + 1).padStart(2, ' ')} `;
+                for (let c = 0; c < 10; c++) { const s = BS.shots[p][r][c]; row += s === 2 ? '💥' : s === 1 ? '🌊' : '🟦'; }
+                out += row + '\n';
+            }
+            copyToClipboard(out, 'Battleship grid copied!');
+        }
+
+        function bsHandleChatFire() {
+            const inp = document.getElementById('bs-chat-input');
+            const val = inp.value.trim().toUpperCase();
+            if (BS.phase !== 'battle') { showToast('Start the battle first!', 'error'); return; }
+            const m = val.match(/^([A-J])\s*(10|[1-9])$/);
+            if (!m) { showToast('Use A–J and 1–10 (e.g. B4)', 'error'); return; }
+            const c = m[1].charCodeAt(0) - 65, r = parseInt(m[2], 10) - 1;
+            const active = BS.turn, opp = active === 1 ? 2 : 1;
+            if (BS.mode === 'ai' && active === 2) return;
+            if (BS.shots[active][r][c] !== 0) { showToast(`${val} was already fired at!`, 'error'); return; }
+            inp.value = ''; bsFire(active, opp, r, c);
+        }
+
+        document.getElementById('bs-rotate-btn').onclick = () => {
+            BS.horizontal = !BS.horizontal;
+            document.getElementById('bs-rotate-btn').textContent = `↻ Rotate (${BS.horizontal ? 'H' : 'V'})`;
+            Sound.play('click');
+        };
+        document.getElementById('bs-random-btn').onclick = () => {
+            if (BS.phase !== 'place') return;
+            bsRandomize(BS.turn); Sound.play('click'); bsRenderFleetBar(); bsRenderGrids();
+        };
+        document.getElementById('bs-start-btn').onclick = () => {
+            if (BS.mode === 'ai') { bsRandomize(2); BS.phase = 'battle'; BS.turn = 1; }
+            else if (BS.turn === 1 && BS.ships[2].length < 5) {
+                BS.turn = 2; BS.selectedShip = 'carrier';
+                bsShowPrivacy('Pass the Screen to Player 2', 'Place your fleet secretly while Player 1 looks away!');
+            } else {
+                BS.phase = 'battle'; BS.turn = 1;
+                bsShowPrivacy('Pass the Screen to Player 1', 'Both fleets are locked in! Start the battle.');
+            }
+            Sound.play('win'); bsRenderFleetBar(); bsRenderGrids(); bsUpdateStatus();
+        };
+        document.getElementById('bs-mode').onchange = bsInit;
+        document.getElementById('bs-reset-btn').onclick = () => { Sound.play('click'); bsInit(); };
+        document.getElementById('bs-copy-btn').onclick = bsCopyDiscord;
+        document.getElementById('bs-chat-fire-btn').onclick = bsHandleChatFire;
+        document.getElementById('bs-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') bsHandleChatFire(); });
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key.toLowerCase() === 'r') document.getElementById('bs-rotate-btn').click();
+        });
+
+        bsInit();
+    </script>
+</body>
+</html>
