@@ -969,8 +969,8 @@
         (function initSocketBridge() {
             const presenceBadge = document.getElementById("bs-presence-badge");
             const roomId = new URLSearchParams(window.location.search).get("room") || "battleship-lobby";
-            const playerId = localStorage.getItem("dg_pid") || window._bsClientId || Math.random().toString(36).slice(2, 10);
-            localStorage.setItem("dg_pid", playerId);
+            const playerId = sessionStorage.getItem("dg_pid") || window._bsClientId || Math.random().toString(36).slice(2, 10);
+            sessionStorage.setItem("dg_pid", playerId);
 
             // Keep Battleship's local CLIENT_ID in sync with the saved persistent ID
             window._bsClientId = playerId;
@@ -989,8 +989,12 @@
                 }
             }
 
-            if (typeof io !== "function") {
-                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+            const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+            let pollingStarted = false;
+
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
 
                 async function pollRoom() {
                     try {
@@ -1022,12 +1026,28 @@
 
                 pollRoom();
                 setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
                 return;
             }
 
             // Always connect to the same origin so Discord's Activity proxy (*.discordsays.com) allows it
-            const socket = io(window.location.origin, { transports: ["websocket", "polling"] });
-            socket.emit("join-room", { roomId, gameType: "battleship", playerId });
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
+            socket.on("connect", () => {
+                clearTimeout(fallbackTimer);
+                socket.emit("join-room", { roomId, gameType: "battleship", playerId });
+            });
+
+            socket.on("connect_error", () => {
+                startHttpPolling();
+            });
 
             socket.on("presence", ({ online }) => {
                 updatePresenceUI(online || 1);
