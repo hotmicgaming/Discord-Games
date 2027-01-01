@@ -732,5 +732,83 @@
 
         bsInit();
     </script>
+
+    <!-- Discord Activity Bridge (Public Client + Supabase Realtime) -->
+    <script type="module">
+        import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk";
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+        const DISCORD_CLIENT_ID = "1587947695883030693";
+        const SUPABASE_URL = "https://yepzoblwcellyekxrboy.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
+
+        const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+        const urlRoom = new URLSearchParams(window.location.search).get("room");
+        let instanceId = urlRoom || "battleship-room";
+        let supabase = null;
+        let activeChannel = null;
+        const clientId = Math.random().toString(36).slice(2, 10);
+
+        window.discordSync = async function syncGameState(gameType, state) {
+            if (!supabase) return;
+            await supabase.from("discord_games").upsert({
+                instance_id: instanceId,
+                game_type: gameType,
+                state: { ...state, _sender: clientId },
+                updated_at: new Date().toISOString(),
+            });
+        };
+
+        async function subscribeRoom(roomId) {
+            if (!supabase) return;
+            instanceId = roomId;
+            if (activeChannel) {
+                try { await supabase.removeChannel(activeChannel); } catch (e) {}
+            }
+            try {
+                const { data } = await supabase
+                    .from("discord_games")
+                    .select("*")
+                    .eq("instance_id", instanceId)
+                    .maybeSingle();
+                if (data && data.state && data.game_type === "battleship") {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: data.game_type, state: data.state } }));
+                }
+                activeChannel = supabase
+                    .channel(`game-${instanceId}`)
+                    .on("postgres_changes", { event: "*", schema: "public", table: "discord_games", filter: `instance_id=eq.${instanceId}` }, (payload) => {
+                        if (payload.new?.state && payload.new.state._sender !== clientId && payload.new.game_type === "battleship") {
+                            window.dispatchEvent(new CustomEvent("discord-pvp-update", { detail: { gameType: payload.new.game_type, state: payload.new.state } }));
+                        }
+                    })
+                    .subscribe();
+            } catch (err) {
+                console.warn("Realtime WebSocket unavailable in this preview:", err.message);
+            }
+        }
+
+        async function initDiscordActivity() {
+            try {
+                supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                if (isInsideDiscord) {
+                    const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+                    await discordSdk.ready();
+                    instanceId = discordSdk.instanceId;
+                    await discordSdk.commands.authorize({
+                        client_id: DISCORD_CLIENT_ID,
+                        response_type: "code",
+                        state: "",
+                        prompt: "none",
+                        scope: ["identify"],
+                    });
+                }
+                await subscribeRoom(instanceId);
+            } catch (err) {
+                console.warn("Discord Activity init skipped:", err);
+            }
+        }
+
+        initDiscordActivity();
+    </script>
 </body>
 </html>
