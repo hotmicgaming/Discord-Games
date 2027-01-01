@@ -961,7 +961,7 @@
     </script>
 
     <!-- Socket.IO Real-Time Bridge (Render.com / Node.js server.js) -->
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script>
         (function initSocketBridge() {
             const presenceBadge = document.getElementById("bs-presence-badge");
@@ -980,7 +980,10 @@
                 return;
             }
 
-            const socket = io();
+            const SERVER_URL = window.location.hostname.includes("up.railway.app")
+                ? window.location.origin
+                : "https://discord-games-production-1ab41931.up.railway.app";
+            const socket = io(SERVER_URL, { transports: ["websocket", "polling"] });
             socket.emit("join-room", { roomId, gameType: "battleship", playerId });
 
             function updatePresenceUI(count) {
