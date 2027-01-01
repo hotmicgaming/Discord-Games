@@ -222,7 +222,7 @@ if (DISCORD_BOT_TOKEN) {
         console.error("Failed to launch Discord Activity:", err);
         await interaction.reply({
           content:
-            "⚠️ Could not launch the Activity inside Discord. Make sure **Activities** is enabled and `/` is mapped to your Railway domain in the Discord Developer Portal.",
+            "⚠️ Could not launch the game inside Discord right now. Please try again in a moment!",
           ephemeral: true
         });
       }
