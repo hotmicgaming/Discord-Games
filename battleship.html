@@ -544,8 +544,11 @@
                 1: Array.from({ length: 10 }, () => Array(10).fill(0)),
                 2: Array.from({ length: 10 }, () => Array(10).fill(0))
             };
-            if (BS.mode === 'pvp') { BS.p1Id = CLIENT_ID; BS.p2Id = null; }
-            else { BS.p1Id = null; BS.p2Id = null; }
+            // Do NOT force p1Id here — let Supabase seat assignment decide who is P1 vs P2
+            if (BS.mode === 'ai') {
+                BS.p1Id = null;
+                BS.p2Id = null;
+            }
             updateSeatBadge();
             bsHidePrivacy();
             bsRenderFleetBar();
@@ -860,12 +863,22 @@
         };
         document.getElementById('bs-start-btn').onclick = () => {
             if (BS.mode === 'ai') {
-                bsRandomize(2); BS.phase = 'battle'; BS.turn = 1;
-            } else if (BS.turn === 1 && BS.ships[2].length < 5) {
-                BS.turn = 2; BS.selectedShip = 'carrier';
-                if (BS.seat === 'local') bsShowPrivacy('Pass the Screen to Player 2', 'Place your fleet secretly while Player 1 looks away!');
+                bsRandomize(2);
+                BS.phase = 'battle';
+                BS.turn = 1;
             } else {
-                BS.phase = 'battle'; BS.turn = 1;
+                // Claim a seat if not seated yet
+                if (!BS.p1Id) BS.p1Id = CLIENT_ID;
+                else if (BS.p1Id !== CLIENT_ID && !BS.p2Id) BS.p2Id = CLIENT_ID;
+                updateSeatBadge();
+
+                if (BS.ships[1].length === 5 && BS.ships[2].length === 5) {
+                    BS.phase = 'battle';
+                    BS.turn = 1;
+                    showToast('Both fleets ready! Battle started! ⚔️');
+                } else {
+                    showToast('Fleet locked in! Waiting for opponent...');
+                }
             }
             Sound.play('win');
             bsRenderFleetBar();
@@ -896,20 +909,49 @@
         window.addEventListener('discord-pvp-update', (e) => {
             const { gameType, state } = e.detail || {};
             if (gameType !== 'battleship' || !state) return;
+
             BS.mode = state.mode || BS.mode;
             BS.phase = state.phase || BS.phase;
             BS.turn = state.turn || BS.turn;
             BS.winner = state.winner ?? BS.winner;
-            if (state.boards) BS.boards = state.boards;
-            if (state.ships) BS.ships = state.ships;
-            if (state.shots) BS.shots = state.shots;
+
             if (state.p1Id) BS.p1Id = state.p1Id;
             if (state.p2Id) BS.p2Id = state.p2Id;
-            if (BS.mode === 'pvp' && BS.p1Id && !BS.p2Id && CLIENT_ID !== BS.p1Id) {
-                BS.p2Id = CLIENT_ID;
-                bsPushState();
+
+            // Assign seats cleanly: 1st player = P1, 2nd player = P2, 3rd+ = Spectator
+            let claimedSeat = false;
+            if (BS.mode === 'pvp') {
+                if (!BS.p1Id) {
+                    BS.p1Id = CLIENT_ID;
+                    claimedSeat = true;
+                } else if (!BS.p2Id && CLIENT_ID !== BS.p1Id) {
+                    BS.p2Id = CLIENT_ID;
+                    claimedSeat = true;
+                }
             }
             updateSeatBadge();
+
+            // During placement, keep your own un-locked ships intact while syncing opponent's
+            const mySeatNum = BS.seat === 'p1' ? 1 : (BS.seat === 'p2' ? 2 : null);
+            const oppNum = mySeatNum === 1 ? 2 : 1;
+            if (state.boards) {
+                if (BS.phase === 'place' && mySeatNum && BS.ships[mySeatNum].length > 0) {
+                    BS.boards[oppNum] = state.boards[oppNum];
+                } else {
+                    BS.boards = state.boards;
+                }
+            }
+            if (state.ships) {
+                if (BS.phase === 'place' && mySeatNum && BS.ships[mySeatNum].length > 0) {
+                    BS.ships[oppNum] = state.ships[oppNum];
+                } else {
+                    BS.ships = state.ships;
+                }
+            }
+            if (state.shots) BS.shots = state.shots;
+
+            if (claimedSeat) bsPushState();
+
             bsRenderFleetBar();
             bsRenderGrids();
             bsUpdateStatus();
