@@ -15,7 +15,9 @@
             min-height: 100vh;
         }
         a { text-decoration: none; color: inherit; }
-        .container { max-width: 1120px; margin: 0 auto; padding: 24px 16px; }
+        button, input { font-family: inherit; }
+        button { cursor: pointer; }
+        .container { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
         header {
             background: rgba(26, 32, 38, 0.92);
             border-bottom: 1px solid #2A333D;
@@ -28,9 +30,12 @@
             max-width: 1120px;
             margin: 0 auto;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
+            justify-content: space-between;
             gap: 12px;
         }
+        .brand { display: flex; align-items: center; gap: 12px; }
         .logo {
             width: 42px;
             height: 42px;
@@ -44,7 +49,35 @@
         }
         h1 { margin: 0; font-size: 1.25rem; font-weight: 900; color: #FFFFFF; }
         .subtitle { margin: 2px 0 0; font-size: 0.78rem; color: #9CA3AF; }
-        .hero { text-align: center; margin: 24px 0 32px; }
+        .name-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 12px;
+            padding: 6px 10px;
+        }
+        .name-box label { font-size: 0.72rem; font-weight: 700; color: #9CA3AF; white-space: nowrap; }
+        .name-box input {
+            width: 140px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #FFFFFF;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .name-box button {
+            background: #FF8422;
+            color: #121619;
+            border: none;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+        .hero { text-align: center; margin: 20px 0 28px; }
         .hero h2 { margin: 0 0 8px; font-size: 1.8rem; font-weight: 900; color: #FFFFFF; }
         .hero p { margin: 0; font-size: 0.9rem; color: #9CA3AF; }
         .grid {
@@ -71,15 +104,74 @@
         .title { font-size: 1.05rem; font-weight: 900; color: #FFFFFF; }
         .desc { font-size: 0.8rem; color: #9CA3AF; line-height: 1.5; flex: 1; margin: 0; }
         .cta { font-size: 0.8rem; font-weight: 800; color: #FF8422; margin-top: 6px; }
+
+        /* Leaderboard Card */
+        .leaderboard {
+            margin-top: 36px;
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .lb-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .lb-title { margin: 0; font-size: 1.15rem; font-weight: 900; color: #FFFFFF; display: flex; align-items: center; gap: 8px; }
+        .lb-status { font-size: 0.72rem; color: #9CA3AF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .lb-refresh {
+            background: #121619;
+            border: 1px solid #2A333D;
+            color: #E5E7EB;
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .lb-refresh:hover { border-color: #FF8422; }
+        .lb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .lb-table th {
+            text-align: left;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9CA3AF;
+            padding: 8px 10px;
+            border-bottom: 1px solid #2A333D;
+        }
+        .lb-table td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(42, 51, 61, 0.55);
+            color: #E5E7EB;
+        }
+        .lb-rank { font-weight: 900; width: 52px; }
+        .lb-wins { font-weight: 900; color: #34D399; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .lb-empty { text-align: center; color: #9CA3AF; padding: 20px 10px; font-size: 0.82rem; }
     </style>
 </head>
 <body>
     <header>
         <div class="header-inner">
-            <div class="logo">🎮</div>
-            <div>
-                <h1>Discord Community Game Hub</h1>
-                <p class="subtitle">Pick a game or type <code>/play</code> in Discord to launch!</p>
+            <div class="brand">
+                <div class="logo">🎮</div>
+                <div>
+                    <h1>Discord Community Game Hub</h1>
+                    <p class="subtitle">Pick a game or type <code>/play</code> in Discord to launch!</p>
+                </div>
+            </div>
+
+            <div class="name-box">
+                <label for="player-name-input">👤 Name:</label>
+                <input id="player-name-input" type="text" maxlength="24" placeholder="Discord Name...">
+                <button id="save-name-btn" type="button">Save</button>
             </div>
         </div>
     </header>
@@ -175,14 +267,120 @@
                 <span class="cta" style="color:#34D399;">Play Word Guess →</span>
             </a>
         </div>
+
+        <!-- Live Community Leaderboard -->
+        <section class="leaderboard" aria-label="Community Leaderboard">
+            <div class="lb-header">
+                <div>
+                    <h3 class="lb-title">🏆 Community Leaderboard</h3>
+                    <div id="lb-status" class="lb-status">Loading live scores from Supabase...</div>
+                </div>
+                <button id="lb-refresh-btn" class="lb-refresh" type="button">↻ Refresh</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="lb-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Discord Player</th>
+                            <th>Wins</th>
+                            <th>Games</th>
+                            <th>Last Game</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lb-body">
+                        <tr><td colspan="5" class="lb-empty">No wins recorded yet — finish a match to claim #1!</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
+
     <script>
-        // Preserve Discord Activity query params (frame_id, instance_id, room, etc.) across game links
-        if (window.location.search) {
+        // 1. Preserve Discord Activity query params (frame_id, instance_id, room, etc.) + saved player name
+        const nameInput = document.getElementById('player-name-input');
+        const saveNameBtn = document.getElementById('save-name-btn');
+        const savedName = localStorage.getItem('dg_player_name') || '';
+        if (savedName) nameInput.value = savedName;
+
+        function updateGameLinks() {
+            const baseParams = new URLSearchParams(window.location.search);
+            const playerName = (nameInput.value || '').trim();
+            if (playerName) baseParams.set('player', playerName);
+            const qs = baseParams.toString();
             document.querySelectorAll('a[href$=".html"]').forEach(link => {
-                link.href += window.location.search;
+                const cleanHref = link.getAttribute('href').split('?')[0];
+                link.href = qs ? `${cleanHref}?${qs}` : cleanHref;
             });
         }
+
+        saveNameBtn.onclick = () => {
+            const clean = nameInput.value.trim();
+            localStorage.setItem('dg_player_name', clean);
+            saveNameBtn.textContent = 'Saved ✓';
+            setTimeout(() => saveNameBtn.textContent = 'Save', 1500);
+            updateGameLinks();
+        };
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveNameBtn.click();
+        });
+        updateGameLinks();
+
+        // 2. Live Leaderboard via existing Supabase `discord_games` table (no extra table needed)
+        const isInsideDiscord = new URLSearchParams(window.location.search).has('frame_id');
+        const SUPABASE_URL = isInsideDiscord
+            ? `${window.location.origin}/supabase`
+            : 'https://yepzoblwcellyekxrboy.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0';
+        const REST_URL = `${SUPABASE_URL}/rest/v1/discord_games`;
+        const HEADERS = {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json'
+        };
+
+        async function loadLeaderboard() {
+            const statusEl = document.getElementById('lb-status');
+            const bodyEl = document.getElementById('lb-body');
+            try {
+                const res = await fetch(`${REST_URL}?instance_id=eq.community-leaderboard&select=*`, {
+                    method: 'GET',
+                    headers: HEADERS
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const rows = await res.json();
+                const playersObj = (rows && rows[0] && rows[0].state && rows[0].state.players) || {};
+                const list = Object.entries(playersObj)
+                    .map(([name, stats]) => ({
+                        name,
+                        wins: stats.wins || 0,
+                        games: stats.games || stats.wins || 0,
+                        lastGame: stats.lastGame || '—'
+                    }))
+                    .sort((a, b) => b.wins - a.wins || a.games - b.games);
+
+                if (!list.length) {
+                    bodyEl.innerHTML = '<tr><td colspan="5" class="lb-empty">No wins recorded yet — finish a match to claim #1!</td></tr>';
+                } else {
+                    const medals = ['🥇', '🥈', '🥉'];
+                    bodyEl.innerHTML = list.slice(0, 20).map((p, i) => `
+                        <tr>
+                            <td class="lb-rank">${medals[i] || `#${i + 1}`}</td>
+                            <td style="font-weight:800;color:#FFFFFF;">${p.name.replace(/[<>&"]/g, '')}</td>
+                            <td class="lb-wins">${p.wins}</td>
+                            <td>${p.games}</td>
+                            <td style="color:#9CA3AF;">${p.lastGame}</td>
+                        </tr>
+                    `).join('');
+                }
+                statusEl.textContent = `Live • Updated ${new Date().toLocaleTimeString()}`;
+            } catch (err) {
+                statusEl.textContent = 'Standing by (connects live on GitHub Pages / Discord)';
+            }
+        }
+
+        document.getElementById('lb-refresh-btn').onclick = loadLeaderboard;
+        loadLeaderboard();
     </script>
 </body>
 </html>
