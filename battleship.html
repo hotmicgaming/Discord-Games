@@ -863,14 +863,15 @@
             bsRenderGrids();
         };
         document.getElementById('bs-start-btn').onclick = () => {
+            const myId = window._bsClientId || CLIENT_ID;
             if (BS.mode === 'ai') {
                 bsRandomize(2);
                 BS.phase = 'battle';
                 BS.turn = 1;
             } else {
                 // Claim a seat if not seated yet
-                if (!BS.p1Id) BS.p1Id = CLIENT_ID;
-                else if (BS.p1Id !== CLIENT_ID && !BS.p2Id) BS.p2Id = CLIENT_ID;
+                if (!BS.p1Id) BS.p1Id = myId;
+                else if (BS.p1Id !== myId && !BS.p2Id) BS.p2Id = myId;
                 updateSeatBadge();
 
                 if (BS.ships[1].length === 5 && BS.ships[2].length === 5) {
@@ -911,6 +912,7 @@
             const { gameType, state } = e.detail || {};
             if (gameType !== 'battleship' || !state) return;
 
+            const myId = window._bsClientId || CLIENT_ID;
             BS.mode = state.mode || BS.mode;
             BS.phase = state.phase || BS.phase;
             BS.turn = state.turn || BS.turn;
@@ -923,10 +925,10 @@
             let claimedSeat = false;
             if (BS.mode === 'pvp') {
                 if (!BS.p1Id) {
-                    BS.p1Id = CLIENT_ID;
+                    BS.p1Id = myId;
                     claimedSeat = true;
-                } else if (!BS.p2Id && CLIENT_ID !== BS.p1Id) {
-                    BS.p2Id = CLIENT_ID;
+                } else if (!BS.p2Id && myId !== BS.p1Id) {
+                    BS.p2Id = myId;
                     claimedSeat = true;
                 }
             }
