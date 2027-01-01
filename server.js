@@ -103,6 +103,10 @@ app.get("/api/room/:roomId", (req, res) => {
       seat = "p2";
     }
   }
+  if (room.state) {
+    room.state.p1Id = room.p1Id;
+    room.state.p2Id = room.p2Id;
+  }
   res.json({ seat, state: room.state, online: onlineCount });
 });
 
@@ -111,8 +115,12 @@ app.post("/api/room/:roomId", (req, res) => {
   const { state, gameType } = req.body || {};
   if (gameType) room.gameType = gameType;
   if (state) {
-    room.state = state;
-    io.to(req.params.roomId).emit("state-update", state);
+    room.state = {
+      ...state,
+      p1Id: room.p1Id || state.p1Id || null,
+      p2Id: room.p2Id || state.p2Id || null
+    };
+    io.to(req.params.roomId).emit("state-update", room.state);
   }
   res.json({ ok: true });
 });
