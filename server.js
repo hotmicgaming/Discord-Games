@@ -16,6 +16,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 
+app.use(express.json({ limit: "1mb" }));
 // Serve index.html and all game .html files directly from the repo root
 app.use(express.static(path.join(__dirname)));
 
@@ -52,6 +53,37 @@ app.get("/api/rooms", (_req, res) => {
     });
   }
   res.json(active);
+});
+
+// HTTP fallback for Discord Activities if /socket.io/socket.io.js is blocked
+app.get("/api/room/:roomId", (req, res) => {
+  const room = getRoom(req.params.roomId);
+  const playerId = req.query.playerId || null;
+  if (req.query.gameType) room.gameType = req.query.gameType;
+
+  let seat = "spectator";
+  if (playerId) {
+    if (!room.p1Id || room.p1Id === playerId) {
+      room.p1Id = playerId;
+      seat = "p1";
+    } else if (!room.p2Id || room.p2Id === playerId) {
+      room.p2Id = playerId;
+      seat = "p2";
+    }
+  }
+  const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
+  res.json({ seat, state: room.state, online: Math.max(room.online.size, players) });
+});
+
+app.post("/api/room/:roomId", (req, res) => {
+  const room = getRoom(req.params.roomId);
+  const { state, gameType } = req.body || {};
+  if (gameType) room.gameType = gameType;
+  if (state) {
+    room.state = state;
+    io.to(req.params.roomId).emit("state-update", state);
+  }
+  res.json({ ok: true });
 });
 
 io.on("connection", (socket) => {
