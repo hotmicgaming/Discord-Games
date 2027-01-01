@@ -176,5 +176,13 @@
             </a>
         </div>
     </main>
+    <script>
+        // Preserve Discord Activity query params (frame_id, instance_id, room, etc.) across game links
+        if (window.location.search) {
+            document.querySelectorAll('a[href$=".html"]').forEach(link => {
+                link.href += window.location.search;
+            });
+        }
+    </script>
 </body>
 </html>
