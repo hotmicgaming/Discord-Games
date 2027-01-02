@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Guess — Discord Game Hub</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; background: none; border: none; color: inherit; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        a { text-decoration: none; color: inherit; }
+
+        .btn-tactile { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+        .btn-tactile:active:not(:disabled) { transform: scale(0.96); }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
+        }
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.72rem; color: #9CA3AF; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill:hover { border-color: #34D399; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; }
+
+        main {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        .toolbar {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .status-text { font-size: 1rem; font-weight: 800; color: #34D399; }
+        .sub-text { font-size: 0.75rem; color: #9CA3AF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        select, .ctrl-btn, .word-input {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .ctrl-btn:hover:not(:disabled) { border-color: #34D399; }
+        .btn-emerald { background: #10B981; border-color: #10B981; color: #121619; font-weight: 900; }
+        .btn-emerald:hover:not(:disabled) { background: #34D399; }
+
+        .game-card {
+            background: #1A2026;
+            border: 2px solid #2A333D;
+            border-radius: 24px;
+            padding: 24px 18px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            text-align: center;
+        }
+        .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 20px;
+        }
+        .gallows-box {
+            width: 150px;
+            height: 150px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .word-area {
+            flex: 1;
+            min-width: 240px;
+        }
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            background: rgba(16, 185, 129, 0.16);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            margin-bottom: 12px;
+        }
+        .word-display {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 1.85rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            min-height: 52px;
+            align-items: center;
+        }
+        .letter-slot {
+            min-width: 28px;
+            border-bottom: 3px solid #4B5563;
+            padding-bottom: 2px;
+            color: #FFFFFF;
+        }
+        .letter-slot.revealed { border-color: #34D399; }
+        .letter-slot.missed { border-color: #FF1C25; color: #F87171; }
+        .letter-slot.space { border: none; min-width: 14px; }
+
+        .kbd {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            max-width: 560px;
+            margin: 18px auto 0;
+        }
+        .key-btn {
+            width: 38px;
+            height: 40px;
+            border-radius: 10px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            font-size: 0.85rem;
+            font-weight: 900;
+            color: #E5E7EB;
+        }
+        .key-btn:hover:not(:disabled) { border-color: #34D399; color: #FFFFFF; }
+        .key-btn.good { background: rgba(16, 185, 129, 0.25); border-color: #34D399; color: #6EE7B7; }
+        .key-btn.bad { background: rgba(255, 28, 37, 0.18); border-color: #FF1C25; color: #FCA5A5; }
+
+        .custom-bar {
+            margin-top: 16px;
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .word-input { width: 190px; }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.info { background: #34D399; color: #121619; }
+        #toast.error { background: #FF1C25; color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-logo">🔤</div>
+                <div>
+                    <h1>Word Guess</h1>
+                    <p>Community Hangman • Discord Game Hub</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="wg-presence-badge" class="pill" style="color:#FCBC45;">🟡 1 Online</span>
+                <span id="wg-seat-badge" class="pill" style="color:#34D399;">Co-op Mode</span>
+                <a href="index.html" class="pill">← All Games</a>
+                <button id="wg-invite-btn" class="pill btn-indigo btn-tactile">📨 Invite Player</button>
+                <button id="sound-toggle" class="pill btn-tactile">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <div>
+                <div id="wg-status" class="status-text">Guess the Secret Word!</div>
+                <div id="wg-meta" class="sub-text">Mistakes: 0 / 6 | Wins: 0</div>
+            </div>
+            <div class="controls">
+                <select id="wg-category">
+                    <option value="gaming">Gaming</option>
+                    <option value="tech">Tech &amp; Discord</option>
+                    <option value="movies">Movies &amp; Pop</option>
+                </select>
+                <button id="wg-copy-btn" class="ctrl-btn btn-indigo btn-tactile">📋 Copy</button>
+                <button id="wg-new-btn" class="ctrl-btn btn-emerald btn-tactile">🔄 New Word</button>
+            </div>
+        </div>
+
+        <div class="game-card">
+            <div class="top-row">
+                <div class="gallows-box">
+                    <svg viewBox="0 0 120 120" width="130" height="130" stroke="#9CA3AF" stroke-width="4" fill="none" stroke-linecap="round">
+                        <!-- Gallows -->
+                        <line x1="15" y1="108" x2="75" y2="108"/>
+                        <line x1="32" y1="108" x2="32" y2="16"/>
+                        <line x1="32" y1="16" x2="80" y2="16"/>
+                        <line x1="80" y1="16" x2="80" y2="30"/>
+                        <!-- Body parts -->
+                        <circle id="hm-1" cx="80" cy="40" r="10" stroke="#FCBC45" style="display:none"/>
+                        <line id="hm-2" x1="80" y1="50" x2="80" y2="76" stroke="#FCBC45" style="display:none"/>
+                        <line id="hm-3" x1="80" y1="58" x2="66" y2="68" stroke="#FCBC45" style="display:none"/>
+                        <line id="hm-4" x1="80" y1="58" x2="94" y2="68" stroke="#FCBC45" style="display:none"/>
+                        <line id="hm-5" x1="80" y1="76" x2="68" y2="94" stroke="#FF1C25" style="display:none"/>
+                        <line id="hm-6" x1="80" y1="76" x2="92" y2="94" stroke="#FF1C25" style="display:none"/>
+                    </svg>
+                </div>
+                <div class="word-area">
+                    <div id="wg-cat-badge" class="category-badge">Gaming</div>
+                    <div id="wg-word" class="word-display"></div>
+                </div>
+            </div>
+
+            <div id="wg-kbd" class="kbd"></div>
+        </div>
+
+        <div class="custom-bar">
+            <span style="font-size:0.72rem;font-weight:800;color:#34D399;text-transform:uppercase;">🔒 Host / Mod Word:</span>
+            <input id="wg-custom-word" class="word-input" type="password" maxlength="24" placeholder="Type secret word...">
+            <button id="wg-custom-btn" class="ctrl-btn btn-emerald btn-tactile">Set Word</button>
+        </div>
+    </main>
+
+    <div id="toast" class="info"></div>
+
+    <script>
+        /* ==================== SOUND ENGINE ==================== */
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'hit') {
+                        o.type = 'sawtooth';
+                        o.frequency.setValueAtTime(180, now);
+                        o.frequency.exponentialRampToValueAtTime(60, now + 0.18);
+                        g.gain.setValueAtTime(0.12, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                        o.start(now); o.stop(now + 0.21);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `show ${type}`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); }
+            catch (e) { showToast('Could not copy automatically', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        /* ==================== WORD GUESS CORE ==================== */
+        const WORD_BANK = {
+            gaming: ['HEADSHOT', 'SPEEDRUN', 'RESPAWN', 'CHECKPOINT', 'MULTIPLAYER', 'BATTLEFIELD', 'PORTAL', 'ZELDA', 'MINECRAFT', 'CONTROLLER'],
+            tech: ['DISCORD', 'DATABASE', 'WEBHOOK', 'KEYBOARD', 'STREAMING', 'MODERATOR', 'JAVASCRIPT', 'BLUETOOTH', 'ALGORITHM', 'SERVER'],
+            movies: ['INCEPTION', 'GLADIATOR', 'AVENGERS', 'INTERSTELLAR', 'JURASSIC', 'STAR WARS', 'SPIDERMAN', 'TOY STORY', 'MATRIX', 'BATMAN']
+        };
+        const CAT_LABELS = { gaming: 'Gaming', tech: 'Tech & Discord', movies: 'Movies & Pop', custom: 'Custom Word' };
+        const MAX_WRONG = 6;
+
+        const CLIENT_ID = sessionStorage.getItem('dg_pid') || Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('dg_pid', CLIENT_ID);
+        window._wgClientId = CLIENT_ID;
+
+        const WG = {
+            category: 'gaming',
+            word: 'DISCORD',
+            guessed: [],
+            wrong: 0,
+            wins: 0,
+            over: false,
+            won: false
+        };
+
+        function wgNewWord(customWord = null, push = false) {
+            if (customWord) {
+                WG.category = 'custom';
+                WG.word = customWord.toUpperCase().replace(/[^A-Z ]/g, '').trim();
+            } else {
+                const cat = document.getElementById('wg-category').value;
+                WG.category = cat;
+                const pool = WORD_BANK[cat] || WORD_BANK.gaming;
+                WG.word = pool[Math.floor(Math.random() * pool.length)];
+            }
+            WG.guessed = [];
+            WG.wrong = 0;
+            WG.over = false;
+            WG.won = false;
+            wgRender();
+            if (push) wgPushState();
+        }
+
+        function wgGuess(letter) {
+            if (WG.over || WG.guessed.includes(letter)) return;
+            WG.guessed.push(letter);
+            if (!WG.word.includes(letter)) {
+                WG.wrong++;
+                Sound.play('hit');
+                if (WG.wrong >= MAX_WRONG) {
+                    WG.over = true;
+                    WG.won = false;
+                }
+            } else {
+                Sound.play('click');
+                const allFound = [...WG.word].every(ch => ch === ' ' || WG.guessed.includes(ch));
+                if (allFound) {
+                    WG.over = true;
+                    WG.won = true;
+                    WG.wins++;
+                    Sound.play('win');
+                    if (typeof window.reportMatchResult === 'function') {
+                        window.reportMatchResult();
+                    }
+                }
+            }
+            wgRender();
+            wgPushState();
+        }
+
+        function wgPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('wordguess', {
+                category: WG.category,
+                word: WG.word,
+                guessed: WG.guessed,
+                wrong: WG.wrong,
+                wins: WG.wins,
+                over: WG.over,
+                won: WG.won
+            });
+        }
+
+        function wgRender() {
+            document.getElementById('wg-cat-badge').textContent = CAT_LABELS[WG.category] || 'Custom Word';
+            document.getElementById('wg-meta').textContent = `Mistakes: ${WG.wrong} / ${MAX_WRONG} | Wins: ${WG.wins}`;
+
+            const statusEl = document.getElementById('wg-status');
+            if (WG.over) {
+                statusEl.textContent = WG.won ? `🏆 You Guessed It! (${WG.word})` : `💀 Out of Tries — Word: ${WG.word}`;
+                statusEl.style.color = WG.won ? '#34D399' : '#F87171';
+            } else {
+                statusEl.textContent = 'Guess the Secret Word!';
+                statusEl.style.color = '#34D399';
+            }
+
+            for (let i = 1; i <= 6; i++) {
+                const part = document.getElementById(`hm-${i}`);
+                if (part) part.style.display = WG.wrong >= i ? 'block' : 'none';
+            }
+
+            const wordDiv = document.getElementById('wg-word');
+            wordDiv.innerHTML = [...WG.word].map(ch => {
+                if (ch === ' ') return `<span class="letter-slot space">&nbsp;</span>`;
+                const found = WG.guessed.includes(ch);
+                if (found) return `<span class="letter-slot revealed">${ch}</span>`;
+                if (WG.over && !WG.won) return `<span class="letter-slot missed">${ch}</span>`;
+                return `<span class="letter-slot">&nbsp;</span>`;
+            }).join('');
+
+            const kbd = document.getElementById('wg-kbd');
+            kbd.innerHTML = '';
+            'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch => {
+                const btn = document.createElement('button');
+                const used = WG.guessed.includes(ch);
+                btn.className = `key-btn btn-tactile ${used ? (WG.word.includes(ch) ? 'good' : 'bad') : ''}`;
+                btn.textContent = ch;
+                btn.disabled = used || WG.over;
+                btn.addEventListener('click', () => wgGuess(ch));
+                kbd.appendChild(btn);
+            });
+        }
+
+        document.getElementById('wg-new-btn').addEventListener('click', () => { Sound.play('click'); wgNewWord(null, true); });
+        document.getElementById('wg-category').addEventListener('change', () => wgNewWord(null, true));
+        document.getElementById('wg-custom-btn').addEventListener('click', () => {
+            const inp = document.getElementById('wg-custom-word');
+            const clean = inp.value.trim().replace(/[^a-zA-Z ]/g, '');
+            if (clean.length < 2) { showToast('Enter at least 2 letters!', 'error'); return; }
+            inp.value = '';
+            wgNewWord(clean, true);
+            showToast('Custom secret word set!');
+        });
+        document.getElementById('wg-copy-btn').addEventListener('click', () => {
+            const masked = [...WG.word].map(ch => ch === ' ' ? '  ' : (WG.guessed.includes(ch) ? ch : '_')).join(' ');
+            copyToClipboard(`🔤 **Word Guess** (${CAT_LABELS[WG.category] || 'Word'})\n\`${masked}\`\nMistakes: ${WG.wrong}/${MAX_WRONG}`, 'Word Guess board copied!');
+        });
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (/^[a-zA-Z]$/.test(e.key)) wgGuess(e.key.toUpperCase());
+        });
+        document.getElementById('wg-invite-btn').addEventListener('click', () => {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.get('room')) url.searchParams.set('room', `wg-${Math.random().toString(36).slice(2, 7)}`);
+            copyToClipboard(url.toString(), 'Invite link copied! Paste in Discord.');
+        });
+
+        window.addEventListener('discord-pvp-update', (e) => {
+            const { gameType, state } = e.detail || {};
+            if (gameType !== 'wordguess' || !state) return;
+            if (state.category) WG.category = state.category;
+            if (state.word) WG.word = state.word;
+            if (Array.isArray(state.guessed)) WG.guessed = state.guessed;
+            if (typeof state.wrong === 'number') WG.wrong = state.wrong;
+            if (typeof state.wins === 'number') WG.wins = state.wins;
+            WG.over = !!state.over;
+            WG.won = !!state.won;
+            wgRender();
+        });
+
+        wgNewWord(null, false);
+    </script>
+
+    <!-- Socket.IO + Smooth HTTP Polling Real-Time Bridge -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        (function initSocketBridge() {
+            const presenceBadge = document.getElementById("wg-presence-badge");
+            const roomId = new URLSearchParams(window.location.search).get("room") || "wordguess-lobby";
+            const playerId = window._wgClientId;
+            const urlPlayerName = (new URLSearchParams(window.location.search).get("player") || "").trim().slice(0, 24);
+            if (urlPlayerName) localStorage.setItem("dg_player_name", urlPlayerName);
+            const playerName = (urlPlayerName || localStorage.getItem("dg_player_name") || "Player 1").trim().slice(0, 24);
+
+            window.reportMatchResult = () => {
+                fetch("/api/leaderboard", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        winnerName: playerName,
+                        loserName: "",
+                        gameType: "wordguess"
+                    })
+                }).catch(() => {});
+            };
+
+            function updatePresenceUI(online) {
+                if (!presenceBadge) return;
+                if (online >= 2) {
+                    presenceBadge.textContent = `🟢 ${online} Online`;
+                    presenceBadge.style.color = "#34D399";
+                } else {
+                    presenceBadge.textContent = `🟡 ${online} Online`;
+                    presenceBadge.style.color = "#FCBC45";
+                }
+            }
+
+            let pollingStarted = false;
+            let lastStateHash = null;
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+
+                async function pollRoom() {
+                    try {
+                        const qs = new URLSearchParams({ gameType: "wordguess", playerId, playerName });
+                        const res = await fetch(`${apiUrl}?${qs.toString()}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        updatePresenceUI(data.online || 1);
+                        if (data.state) {
+                            const nextHash = JSON.stringify(data.state);
+                            if (nextHash !== lastStateHash) {
+                                lastStateHash = nextHash;
+                                window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: "wordguess", state: data.state }
+                                }));
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                window.discordSync = (_gameType, state) => {
+                    lastStateHash = JSON.stringify(state);
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "wordguess", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
+                return;
+            }
+
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
+            socket.on("connect", () => {
+                clearTimeout(fallbackTimer);
+                socket.emit("join-room", { roomId, gameType: "wordguess", playerId, playerName });
+            });
+
+            socket.on("room-init", (data) => {
+                if (!data) return;
+                updatePresenceUI(data.online || 1);
+                if (data.state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "wordguess", state: data.state }
+                    }));
+                }
+            });
+
+            socket.on("presence", (data) => {
+                if (data) updatePresenceUI(data.online || 1);
+            });
+
+            socket.on("state-update", (state) => {
+                if (state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "wordguess", state }
+                    }));
+                }
+            });
+
+            window.discordSync = (_gameType, state) => {
+                socket.emit("state-update", state);
+            };
+        })();
+    </script>
+</body>
+</html>
