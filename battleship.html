@@ -1011,6 +1011,7 @@
             }
 
             let pollingStarted = false;
+            let lastStateHash = null;
             function startHttpPolling() {
                 if (pollingStarted) return;
                 pollingStarted = true;
@@ -1023,17 +1024,22 @@
                         const res = await fetch(`${apiUrl}?${qs.toString()}`);
                         if (!res.ok) return;
                         const data = await res.json();
+                        const nameChanged = (data.p1Name && data.p1Name !== BS.p1Name) || (data.p2Name && data.p2Name !== BS.p2Name);
                         if (data.p1Name) BS.p1Name = data.p1Name;
                         if (data.p2Name) BS.p2Name = data.p2Name;
                         updatePresenceUI(data.online || 1);
                         if (data.state) {
-                            window.dispatchEvent(new CustomEvent("discord-pvp-update", {
-                                detail: { gameType: "battleship", state: data.state }
-                            }));
-                        } else if (data.seat === "p1") {
+                            const nextHash = JSON.stringify(data.state);
+                            if (nextHash !== lastStateHash || nameChanged) {
+                                lastStateHash = nextHash;
+                                window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: "battleship", state: data.state }
+                                }));
+                            }
+                        } else if (data.seat === "p1" && BS.p1Id !== playerId) {
                             BS.p1Id = playerId;
                             updateSeatBadge();
-                        } else if (data.seat === "p2") {
+                        } else if (data.seat === "p2" && BS.p2Id !== playerId) {
                             BS.p2Id = playerId;
                             updateSeatBadge();
                         }
@@ -1041,6 +1047,7 @@
                 }
 
                 window.discordSync = (_gameType, state) => {
+                    lastStateHash = JSON.stringify(state);
                     fetch(apiUrl, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
