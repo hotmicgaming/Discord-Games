@@ -479,6 +479,36 @@
             document.getElementById('snk-players').value = String(SNK.count);
             document.getElementById('snk-status').textContent = SNK.lastNote;
             document.getElementById('snk-roll-btn').disabled = !snkCanRoll();
+
+            const bar = document.getElementById('snk-players-bar');
+            bar.innerHTML = Array.from({ length: SNK.count }, (_, idx) => {
+                const isTurn = !SNK.over && SNK.turn === idx;
+                return `
+                    <span class="p-pill ${isTurn ? 'active' : ''}">
+                        <span class="p-dot" style="background:${SNK_COLORS[idx]};"></span>
+                        ${getPlayerLabel(idx)}: <strong>${SNK.pos[idx]}</strong>
+                    </span>
+                `;
+            }).join('');
+
+            const b = document.getElementById('snk-board');
+            b.innerHTML = '';
+            for (let row = 9; row >= 0; row--) {
+                const cols = row % 2 === 0 ? [0,1,2,3,4,5,6,7,8,9] : [9,8,7,6,5,4,3,2,1,0];
+                cols.forEach(c => {
+                    const num = row * 10 + c + 1;
+                    const jump = SNK_JUMPS[num];
+                    const cell = document.createElement('div');
+                    cell.className = `snk-cell ${jump ? (jump > num ? 'ladder' : 'snake') : ''}`;
+                    const tokens = SNK.pos
+                        .map((pos, idx) => pos === num ? `<span class="snk-token" style="background:${SNK_COLORS[idx]};"></span>` : '')
+                        .join('');
+                    cell.innerHTML = `<span>${num}${jump ? (jump > num ? '🪜' : '🐍') : ''}</span><div class="snk-tokens">${tokens}</div>`;
+                    b.appendChild(cell);
+                });
+            }
+        }
+
         document.getElementById('snk-roll-btn').onclick = () => snkRoll(false);
         document.getElementById('snk-mode').onchange = () => snkInit(true);
         document.getElementById('snk-players').onchange = () => snkInit(true);
@@ -486,16 +516,6 @@
         window.addEventListener('keydown', (e) => {
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
             if (e.code === 'Space') { e.preventDefault(); snkRoll(false); }
-        });
-            }
-        }
-
-        document.getElementById('snk-roll-btn').onclick = snkRoll;
-        document.getElementById('snk-players').onchange = () => snkInit(true);
-        document.getElementById('snk-reset-btn').onclick = () => { Sound.play('click'); snkInit(true); };
-        window.addEventListener('keydown', (e) => {
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-            if (e.code === 'Space') { e.preventDefault(); snkRoll(); }
         });
         document.getElementById('snk-invite-btn').onclick = () => {
             const url = new URL(window.location.href);
