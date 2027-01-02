@@ -140,13 +140,15 @@ async function loadLeaderboard() {
     if (res.ok) {
       const rows = await res.json();
       const cloudData = rows?.[0]?.state;
-      if (cloudData && typeof cloudData === "object") {
+      if (cloudData && typeof cloudData === "object" && Object.keys(cloudData).length > 0) {
         leaderboard.clear();
         for (const [name, stats] of Object.entries(cloudData)) {
           leaderboard.set(name, stats);
         }
         return;
       }
+    } else {
+      console.warn("Supabase leaderboard load failed:", res.status, await res.text());
     }
   } catch (err) {
     console.warn("Could not load leaderboard from Supabase:", err.message);
@@ -179,7 +181,7 @@ async function saveLeaderboard() {
 
   // Save permanently to Supabase
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/discord_games`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/discord_games`, {
       method: "POST",
       headers: {
         ...supabaseHeaders,
@@ -192,6 +194,9 @@ async function saveLeaderboard() {
         updated_at: new Date().toISOString()
       })
     });
+    if (!res.ok) {
+      console.warn("Supabase leaderboard save failed:", res.status, await res.text());
+    }
   } catch (err) {
     console.warn("Could not save leaderboard to Supabase:", err.message);
   }
@@ -208,6 +213,8 @@ app.get("/api/leaderboard", async (_req, res) => {
 });
 
 app.post("/api/leaderboard", async (req, res) => {
+  // Always load existing scores first so we never overwrite previous games
+  await loadLeaderboard();
   const { winnerName, loserName, gameType } = req.body || {};
   const gameLabel = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1) : "Battleship";
   const recordGame = (entry) => {
