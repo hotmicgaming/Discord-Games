@@ -20,6 +20,76 @@ const io = new Server(server, { cors: { origin: "*" } });
 // Allow Discord Activity proxy (*.discordsays.com) to call /api/* cleanly
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname)));
+
+// ------------------------------------------------------------------
+// 1. REAL-TIME ROOM STATE (Socket.IO + HTTP polling fallback)
+// ------------------------------------------------------------------
+const rooms = new Map(); // roomId -> { gameType, state, p1Id, p2Id, p1Name, p2Name, playerNames, online, httpSeen }
+const HTTP_TIMEOUT_MS = 10000;
+
+function getRoom(roomId) {
+  if (!rooms.has(roomId)) {
+    rooms.set(roomId, {
+      gameType: "battleship",
+      state: null,
+      p1Id: null,
+      p2Id: null,
+      p1Name: null,
+      p2Name: null,
+      playerNames: new Map(),
+      online: new Set(),
+      httpSeen: new Map()
+    });
+  }
+  return rooms.get(roomId);
+}
+
+function pruneRoom(room) {
+  const now = Date.now();
+  if (room.httpSeen) {
+    for (const [pid, ts] of room.httpSeen.entries()) {
+      if (now - ts > HTTP_TIMEOUT_MS) room.httpSeen.delete(pid);
+    }
+  }
+  const activeCount = room.online.size + (room.httpSeen ? room.httpSeen.size : 0);
+  if (activeCount === 0) {
+    room.p1Id = null;
+    room.p2Id = null;
+    room.p1Name = null;
+    room.p2Name = null;
+    room.state = null;
+  }
+  return activeCount;
+}
+
+app.get("/api/rooms", (_req, res) => {
+  const list = [];
+  for (const [roomId, room] of rooms.entries()) {
+    const online = pruneRoom(room);
+    if (online === 0) {
+      rooms.delete(roomId);
+      continue;
+    }
+    list.push({
+      roomId,
+      gameType: room.gameType || "battleship",
+      online,
+      players: (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0),
+      p1Name: room.p1Name || "Player 1",
+      p2Name: room.p2Name || null
+    });
+  }
+  res.json(list);
+});
+
 // Persistent leaderboard backed by Supabase `discord_games` table
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://yepzoblwcellyekxrboy.supabase.co";
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
