@@ -974,18 +974,24 @@
             const roomId = new URLSearchParams(window.location.search).get("room") || "battleship-lobby";
             const playerId = sessionStorage.getItem("dg_pid") || window._bsClientId || Math.random().toString(36).slice(2, 10);
             sessionStorage.setItem("dg_pid", playerId);
-            const playerName = (
-                new URLSearchParams(window.location.search).get("player") ||
-                localStorage.getItem("dg_player_name") ||
-                ""
-            ).trim().slice(0, 24);
+            const urlPlayerName = (new URLSearchParams(window.location.search).get("player") || "").trim().slice(0, 24);
+            if (urlPlayerName) localStorage.setItem("dg_player_name", urlPlayerName);
+            const playerName = (urlPlayerName || localStorage.getItem("dg_player_name") || "").trim().slice(0, 24);
 
             // Keep Battleship's local CLIENT_ID in sync with the saved persistent ID
             window._bsClientId = playerId;
 
             window.reportMatchResult = (winnerNum, loserNum) => {
-                const winnerName = (winnerNum === 1 ? BS.p1Name : BS.p2Name) || (winnerNum === 1 ? (playerName || "Player 1") : (BS.mode === "ai" ? "AI" : "Player 2"));
-                const loserName = (loserNum === 1 ? BS.p1Name : BS.p2Name) || (loserNum === 1 ? "Player 1" : (BS.mode === "ai" ? "AI" : "Player 2"));
+                const isGeneric = (n) => !n || n === "Player 1" || n === "Player 2";
+                const mySeatNum = BS.seat === "p2" ? 2 : 1;
+                const resolveName = (num) => {
+                    const fromState = num === 1 ? BS.p1Name : BS.p2Name;
+                    if (!isGeneric(fromState)) return fromState;
+                    if (playerName && (BS.mode === "ai" ? num === 1 : num === mySeatNum)) return playerName;
+                    return num === 1 ? "Player 1" : (BS.mode === "ai" ? "AI" : "Player 2");
+                };
+                const winnerName = resolveName(winnerNum);
+                const loserName = resolveName(loserNum);
                 fetch("/api/leaderboard", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
