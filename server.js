@@ -2,6 +2,7 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const fs = require("fs");
 const {
   Client,
   GatewayIntentBits,
@@ -19,103 +20,100 @@ const io = new Server(server, { cors: { origin: "*" } });
 // Allow Discord Activity proxy (*.discordsays.com) to call /api/* cleanly
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
+// Persistent leaderboard backed by Supabase `discord_games` table
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://yepzoblwcellyekxrboy.supabase.co";
+const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_TrS0_jUNFBn-QGP4MPbAzg_MraHm4-0";
+const LEADERBOARD_ROW_ID = "__leaderboard__";
+const LEADERBOARD_FILE = path.join(__dirname, "leaderboard.json");
+const leaderboard = new Map(); // playerName -> { wins, games, lastGame }
 
-app.use(express.json({ limit: "1mb" }));
-// Serve index.html and all game .html files directly from the repo root
-app.use(express.static(path.join(__dirname)));
+const supabaseHeaders = {
+  apikey: SUPABASE_KEY,
+  Authorization: `Bearer ${SUPABASE_KEY}`,
+  "Content-Type": "application/json"
+};
 
-// ------------------------------------------------------------------
-// 1. REAL-TIME MULTIPLAYER ROOMS (Socket.IO)
-// ------------------------------------------------------------------
-const rooms = new Map(); // roomId -> { p1Id, p2Id, gameType, state, online: Set }
-
-function getRoom(roomId) {
-  if (!rooms.has(roomId)) {
-    rooms.set(roomId, {
-      p1Id: null,
-      p2Id: null,
-      p1Name: null,
-      p2Name: null,
-      gameType: "battleship",
-      state: null,
-      online: new Set(),
-      httpSeen: new Map(), // playerId -> timestamp (ms)
-      playerNames: new Map() // playerId -> displayName
-    });
-  }
-  return rooms.get(roomId);
-}
-
-function pruneRoom(room) {
-  const now = Date.now();
-  if (room.httpSeen) {
-    for (const [pid, ts] of room.httpSeen.entries()) {
-      if (now - ts > 10000) {
-        room.httpSeen.delete(pid);
-        if (room.p1Id === pid) {
-          room.p1Id = null;
-          room.p1Name = null;
+async function loadLeaderboard() {
+  // 1. Try loading permanent cloud leaderboard from Supabase
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/discord_games?instance_id=eq.${LEADERBOARD_ROW_ID}&select=state`,
+      { headers: supabaseHeaders }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      const cloudData = rows?.[0]?.state;
+      if (cloudData && typeof cloudData === "object") {
+        leaderboard.clear();
+        for (const [name, stats] of Object.entries(cloudData)) {
+          leaderboard.set(name, stats);
         }
-        if (room.p2Id === pid) {
-          room.p2Id = null;
-          room.p2Name = null;
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn("Could not load leaderboard from Supabase:", err.message);
+  }
+
+  // 2. Fallback to local leaderboard.json if Supabase is unreachable
+  try {
+    if (fs.existsSync(LEADERBOARD_FILE)) {
+      const data = JSON.parse(fs.readFileSync(LEADERBOARD_FILE, "utf8"));
+      if (data && typeof data === "object") {
+        for (const [name, stats] of Object.entries(data)) {
+          leaderboard.set(name, stats);
         }
       }
     }
+  } catch (err) {
+    console.warn("Could not load leaderboard.json:", err.message);
   }
-  // If no one is connected via Socket.IO or recent HTTP poll, clear stale seats & state
-  const httpCount = room.httpSeen ? room.httpSeen.size : 0;
-  if (room.online.size === 0 && httpCount === 0) {
-    room.p1Id = null;
-    room.p2Id = null;
-    room.p1Name = null;
-    room.p2Name = null;
-    room.state = null;
-  }
-  return Math.max(room.online.size, httpCount);
 }
 
-// Live list of active rooms for the Lobby (Join as P2 or Spectate)
-app.get("/api/rooms", (_req, res) => {
-  const active = [];
-  for (const [roomId, room] of rooms.entries()) {
-    const count = pruneRoom(room);
-    if (count === 0) {
-      rooms.delete(roomId);
-      continue;
-    }
-    const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
-    active.push({
-      roomId,
-      gameType: room.gameType || "battleship",
-      online: count,
-      players,
-      p1Name: room.p1Name || "Player 1",
-      p2Name: room.p2Name || null,
-      phase: room.state?.phase || "waiting"
-    });
+async function saveLeaderboard() {
+  const payload = Object.fromEntries(leaderboard);
+
+  // Save local backup
+  try {
+    fs.writeFileSync(LEADERBOARD_FILE, JSON.stringify(payload, null, 2), "utf8");
+  } catch (err) {
+    console.warn("Could not save leaderboard.json:", err.message);
   }
-  res.json(active);
-});
 
-// In-memory community leaderboard (survives inside Discord's proxy without CORS/404 issues)
-const leaderboard = new Map(); // playerName -> { wins, games, lastGame }
+  // Save permanently to Supabase
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/discord_games`, {
+      method: "POST",
+      headers: {
+        ...supabaseHeaders,
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({
+        instance_id: LEADERBOARD_ROW_ID,
+        game_type: "leaderboard",
+        state: payload,
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (err) {
+    console.warn("Could not save leaderboard to Supabase:", err.message);
+  }
+}
 
-app.get("/api/leaderboard", (_req, res) => {
+loadLeaderboard();
+
+app.get("/api/leaderboard", async (_req, res) => {
+  await loadLeaderboard();
   const list = Array.from(leaderboard.entries())
     .map(([name, stats]) => ({ name, ...stats }))
     .sort((a, b) => b.wins - a.wins || a.games - b.games);
   res.json(list);
 });
 
-app.post("/api/leaderboard", (req, res) => {
+app.post("/api/leaderboard", async (req, res) => {
   const { winnerName, loserName, gameType } = req.body || {};
   const gameLabel = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1) : "Battleship";
+  let changed = false;
   if (winnerName && typeof winnerName === "string") {
     const cleanWinner = winnerName.trim().slice(0, 24);
     if (cleanWinner) {
@@ -124,6 +122,7 @@ app.post("/api/leaderboard", (req, res) => {
       entry.games += 1;
       entry.lastGame = gameLabel;
       leaderboard.set(cleanWinner, entry);
+      changed = true;
     }
   }
   if (loserName && typeof loserName === "string") {
@@ -133,8 +132,10 @@ app.post("/api/leaderboard", (req, res) => {
       entry.games += 1;
       entry.lastGame = gameLabel;
       leaderboard.set(cleanLoser, entry);
+      changed = true;
     }
   }
+  if (changed) await saveLeaderboard();
   res.json({ ok: true });
 });
 
