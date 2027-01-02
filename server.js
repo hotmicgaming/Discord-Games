@@ -39,10 +39,13 @@ function getRoom(roomId) {
     rooms.set(roomId, {
       p1Id: null,
       p2Id: null,
+      p1Name: null,
+      p2Name: null,
       gameType: "battleship",
       state: null,
       online: new Set(),
-      httpSeen: new Map() // playerId -> timestamp (ms)
+      httpSeen: new Map(), // playerId -> timestamp (ms)
+      playerNames: new Map() // playerId -> displayName
     });
   }
   return rooms.get(roomId);
@@ -52,14 +55,27 @@ function pruneRoom(room) {
   const now = Date.now();
   if (room.httpSeen) {
     for (const [pid, ts] of room.httpSeen.entries()) {
-      if (now - ts > 10000) room.httpSeen.delete(pid);
+      if (now - ts > 10000) {
+        room.httpSeen.delete(pid);
+        if (room.p1Id === pid) {
+          room.p1Id = null;
+          room.p1Name = null;
+        }
+        if (room.p2Id === pid) {
+          room.p2Id = null;
+          room.p2Name = null;
+        }
+      }
     }
   }
-  // If no one is connected via Socket.IO or recent HTTP poll, clear stale seats
+  // If no one is connected via Socket.IO or recent HTTP poll, clear stale seats & state
   const httpCount = room.httpSeen ? room.httpSeen.size : 0;
   if (room.online.size === 0 && httpCount === 0) {
     room.p1Id = null;
     room.p2Id = null;
+    room.p1Name = null;
+    room.p2Name = null;
+    room.state = null;
   }
   return Math.max(room.online.size, httpCount);
 }
@@ -69,27 +85,69 @@ app.get("/api/rooms", (_req, res) => {
   const active = [];
   for (const [roomId, room] of rooms.entries()) {
     const count = pruneRoom(room);
-    if (count === 0 && !room.state) continue;
+    if (count === 0) {
+      rooms.delete(roomId);
+      continue;
+    }
     const players = (room.p1Id ? 1 : 0) + (room.p2Id ? 1 : 0);
     active.push({
       roomId,
       gameType: room.gameType || "battleship",
       online: count,
       players,
+      p1Name: room.p1Name || "Player 1",
+      p2Name: room.p2Name || null,
       phase: room.state?.phase || "waiting"
     });
   }
   res.json(active);
 });
 
+// In-memory community leaderboard (survives inside Discord's proxy without CORS/404 issues)
+const leaderboard = new Map(); // playerName -> { wins, games, lastGame }
+
+app.get("/api/leaderboard", (_req, res) => {
+  const list = Array.from(leaderboard.entries())
+    .map(([name, stats]) => ({ name, ...stats }))
+    .sort((a, b) => b.wins - a.wins || a.games - b.games);
+  res.json(list);
+});
+
+app.post("/api/leaderboard", (req, res) => {
+  const { winnerName, loserName, gameType } = req.body || {};
+  const gameLabel = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1) : "Battleship";
+  if (winnerName && typeof winnerName === "string") {
+    const cleanWinner = winnerName.trim().slice(0, 24);
+    if (cleanWinner) {
+      const entry = leaderboard.get(cleanWinner) || { wins: 0, games: 0, lastGame: gameLabel };
+      entry.wins += 1;
+      entry.games += 1;
+      entry.lastGame = gameLabel;
+      leaderboard.set(cleanWinner, entry);
+    }
+  }
+  if (loserName && typeof loserName === "string") {
+    const cleanLoser = loserName.trim().slice(0, 24);
+    if (cleanLoser) {
+      const entry = leaderboard.get(cleanLoser) || { wins: 0, games: 0, lastGame: gameLabel };
+      entry.games += 1;
+      entry.lastGame = gameLabel;
+      leaderboard.set(cleanLoser, entry);
+    }
+  }
+  res.json({ ok: true });
+});
+
 // HTTP fallback for Discord Activities if /socket.io/socket.io.js is blocked
 app.get("/api/room/:roomId", (req, res) => {
   const room = getRoom(req.params.roomId);
   const playerId = req.query.playerId || null;
+  const playerName = (req.query.playerName || "").trim().slice(0, 24) || null;
   if (req.query.gameType) room.gameType = req.query.gameType;
   if (playerId) {
     if (!room.httpSeen) room.httpSeen = new Map();
     room.httpSeen.set(playerId, Date.now());
+    if (playerName) room.playerNames.set(playerId, playerName);
   }
   const onlineCount = pruneRoom(room);
 
@@ -97,17 +155,21 @@ app.get("/api/room/:roomId", (req, res) => {
   if (playerId) {
     if (!room.p1Id || room.p1Id === playerId) {
       room.p1Id = playerId;
+      room.p1Name = playerName || room.playerNames.get(playerId) || room.p1Name || "Player 1";
       seat = "p1";
     } else if (!room.p2Id || room.p2Id === playerId) {
       room.p2Id = playerId;
+      room.p2Name = playerName || room.playerNames.get(playerId) || room.p2Name || "Player 2";
       seat = "p2";
     }
   }
   if (room.state) {
     room.state.p1Id = room.p1Id;
     room.state.p2Id = room.p2Id;
+    room.state.p1Name = room.p1Name;
+    room.state.p2Name = room.p2Name;
   }
-  res.json({ seat, state: room.state, online: onlineCount });
+  res.json({ seat, state: room.state, online: onlineCount, p1Name: room.p1Name, p2Name: room.p2Name });
 });
 
 app.post("/api/room/:roomId", (req, res) => {
@@ -118,7 +180,9 @@ app.post("/api/room/:roomId", (req, res) => {
     room.state = {
       ...state,
       p1Id: room.p1Id || state.p1Id || null,
-      p2Id: room.p2Id || state.p2Id || null
+      p2Id: room.p2Id || state.p2Id || null,
+      p1Name: room.p1Name || state.p1Name || null,
+      p2Name: room.p2Name || state.p2Name || null
     };
     io.to(req.params.roomId).emit("state-update", room.state);
   }
@@ -129,30 +193,36 @@ io.on("connection", (socket) => {
   let currentRoomId = null;
   let currentPlayerId = null;
 
-  socket.on("join-room", ({ roomId, gameType, playerId }) => {
+  socket.on("join-room", ({ roomId, gameType, playerId, playerName }) => {
     if (!roomId) return;
     currentRoomId = roomId;
     currentPlayerId = playerId || socket.id;
+    const cleanName = (playerName || "").trim().slice(0, 24) || null;
     socket.join(roomId);
 
     const room = getRoom(roomId);
     if (gameType) room.gameType = gameType;
     room.online.add(socket.id);
+    if (cleanName) room.playerNames.set(currentPlayerId, cleanName);
 
     // Assign P1 / P2 seats persistently by playerId
     let seat = "spectator";
     if (!room.p1Id || room.p1Id === currentPlayerId) {
       room.p1Id = currentPlayerId;
+      room.p1Name = cleanName || room.playerNames.get(currentPlayerId) || room.p1Name || "Player 1";
       seat = "p1";
     } else if (!room.p2Id || room.p2Id === currentPlayerId) {
       room.p2Id = currentPlayerId;
+      room.p2Name = cleanName || room.playerNames.get(currentPlayerId) || room.p2Name || "Player 2";
       seat = "p2";
     }
 
     socket.emit("room-init", {
       seat,
       state: room.state,
-      online: room.online.size
+      online: room.online.size,
+      p1Name: room.p1Name,
+      p2Name: room.p2Name
     });
 
     io.to(roomId).emit("presence", { online: room.online.size });
