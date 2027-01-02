@@ -382,6 +382,8 @@
             count: 2,
             deck: [],
             hands: [],
+            seats: [], // playerId per seat index (0..count-1)
+            seat: 'local',
             top: { c: 'red', v: '0' },
             activeColor: 'red',
             turn: 0,
@@ -392,6 +394,48 @@
             p1Name: null,
             p2Name: null
         };
+
+        function getMySeatIndex() {
+            const myId = window._unoClientId || CLIENT_ID;
+            return UNO.seats.indexOf(myId);
+        }
+
+        function updateSeatBadge() {
+            const el = document.getElementById('uno-seat-badge');
+            if (!el) return;
+            const myIdx = getMySeatIndex();
+            if (myIdx >= 0) {
+                UNO.seat = `p${myIdx + 1}`;
+                el.textContent = `Seat: Player ${myIdx + 1}`;
+                el.style.color = '#FCBC45';
+            } else if (UNO.seats.length >= UNO.count) {
+                UNO.seat = 'spectator';
+                el.textContent = '👀 Spectating';
+                el.style.color = '#38BDF8';
+            } else {
+                UNO.seat = 'local';
+                el.textContent = 'Seat: Local';
+                el.style.color = '#9CA3AF';
+            }
+        }
+
+        function ensureMySeat() {
+            const myId = window._unoClientId || CLIENT_ID;
+            if (UNO.seats.includes(myId)) return false;
+            if (UNO.seats.length < UNO.count) {
+                UNO.seats.push(myId);
+                return true;
+            }
+            return false;
+        }
+
+        function unoCanAct() {
+            if (UNO.over) return false;
+            const myIdx = getMySeatIndex();
+            if (UNO.seat === 'spectator') return false;
+            if (myIdx === -1) return true; // Local Pass & Play
+            return myIdx === UNO.turn;
+        }
 
         function getPlayerLabel(idx) {
             if (idx === 0 && UNO.p1Name) return UNO.p1Name;
@@ -419,6 +463,9 @@
             UNO.count = parseInt(document.getElementById('uno-players').value, 10);
             UNO.deck = unoBuildDeck();
             UNO.hands = Array.from({ length: UNO.count }, () => UNO.deck.splice(0, 7));
+            UNO.seats = [];
+            ensureMySeat();
+            updateSeatBadge();
             UNO.top = UNO.deck.pop();
             while (UNO.top.c === 'wild') {
                 UNO.deck.unshift(UNO.top);
@@ -444,15 +491,22 @@
 
         function unoNextTurn(step = 1) {
             UNO.turn = (UNO.turn + UNO.dir * step + UNO.count * 4) % UNO.count;
-            document.getElementById('uno-privacy-title').textContent = `Pass to ${getPlayerLabel(UNO.turn)}`;
-            document.getElementById('uno-privacy').classList.remove('hidden');
-            document.getElementById('uno-table').classList.add('hidden');
+            // Only show the privacy pass screen in single-device local Pass & Play
+            if (UNO.seats.length <= 1 && UNO.seat === 'local') {
+                document.getElementById('uno-privacy-title').textContent = `Pass to ${getPlayerLabel(UNO.turn)}`;
+                document.getElementById('uno-privacy').classList.remove('hidden');
+                document.getElementById('uno-table').classList.add('hidden');
+            }
             unoRender();
             unoPushState();
         }
 
         function unoPlayCard(idx) {
             if (UNO.over || UNO.pendingWild !== null) return;
+            if (!unoCanAct()) {
+                showToast(UNO.seat === 'spectator' ? 'Spectators cannot play cards!' : `Wait for ${getPlayerLabel(UNO.turn)}'s turn!`, 'error');
+                return;
+            }
             const card = UNO.hands[UNO.turn][idx];
             if (!card) return;
             if (card.c !== 'wild' && card.c !== UNO.activeColor && card.v !== UNO.top.v) {
@@ -489,6 +543,10 @@
 
         function unoPickWild(color) {
             if (UNO.pendingWild === null) return;
+            if (!unoCanAct()) {
+                showToast(`Wait for ${getPlayerLabel(UNO.turn)}'s turn!`, 'error');
+                return;
+            }
             UNO.activeColor = color;
             const v = UNO.pendingWild;
             UNO.pendingWild = null;
@@ -520,6 +578,7 @@
                 count: UNO.count,
                 deck: UNO.deck,
                 hands: UNO.hands,
+                seats: UNO.seats,
                 top: UNO.top,
                 activeColor: UNO.activeColor,
                 turn: UNO.turn,
@@ -537,6 +596,9 @@
                 : `UNO — ${getPlayerLabel(UNO.turn)}'s Turn (${UNO.activeColor.toUpperCase()})`;
             document.getElementById('uno-meta').textContent = `Direction: ${UNO.dir === 1 ? 'Clockwise ↻' : 'Counter-Clockwise ↺'} | Deck: ${UNO.deck.length}`;
 
+            const canAct = unoCanAct();
+            document.getElementById('uno-draw-btn').disabled = !canAct || UNO.pendingWild !== null;
+
             document.getElementById('uno-opponents').innerHTML = UNO.hands.map((h, i) =>
                 `<span class="opp-pill ${i === UNO.turn ? 'active' : ''}">${getPlayerLabel(i)}: ${h.length} cards</span>`
             ).join('');
@@ -545,13 +607,19 @@
             disc.className = `uno-card discard c-${UNO.activeColor}`;
             disc.textContent = UNO.top ? UNO.top.v : '0';
 
-            document.getElementById('uno-hand-label').textContent = `${getPlayerLabel(UNO.turn)}'s Hand (${UNO.hands[UNO.turn]?.length || 0})`;
+            const myIdx = getMySeatIndex();
+            const viewIdx = myIdx >= 0 ? myIdx : UNO.turn;
+            document.getElementById('uno-hand-label').textContent = myIdx >= 0
+                ? `Your Hand (${getPlayerLabel(viewIdx)} • ${UNO.hands[viewIdx]?.length || 0})`
+                : `${getPlayerLabel(viewIdx)}'s Hand (${UNO.hands[viewIdx]?.length || 0})`;
+
             const handDiv = document.getElementById('uno-hand');
             handDiv.innerHTML = '';
-            (UNO.hands[UNO.turn] || []).forEach((c, i) => {
+            (UNO.hands[viewIdx] || []).forEach((c, i) => {
                 const btn = document.createElement('button');
                 btn.className = `uno-card c-${c.c} btn-tactile`;
                 btn.textContent = c.v;
+                btn.disabled = !canAct || UNO.pendingWild !== null;
                 btn.addEventListener('click', () => unoPlayCard(i));
                 handDiv.appendChild(btn);
             });
@@ -559,6 +627,10 @@
 
         document.getElementById('uno-draw-btn').addEventListener('click', () => {
             if (UNO.over || UNO.pendingWild !== null) return;
+            if (!unoCanAct()) {
+                showToast(UNO.seat === 'spectator' ? 'Spectators cannot draw!' : `Wait for ${getPlayerLabel(UNO.turn)}'s turn!`, 'error');
+                return;
+            }
             unoDrawCard(UNO.turn);
             Sound.play('click');
             unoNextTurn(1);
@@ -586,6 +658,7 @@
             if (typeof state.count === 'number') UNO.count = state.count;
             if (Array.isArray(state.deck)) UNO.deck = state.deck;
             if (Array.isArray(state.hands)) UNO.hands = state.hands;
+            if (Array.isArray(state.seats)) UNO.seats = state.seats;
             if (state.top) UNO.top = state.top;
             if (state.activeColor) UNO.activeColor = state.activeColor;
             if (typeof state.turn === 'number') UNO.turn = state.turn;
@@ -596,6 +669,9 @@
             if (state.p1Name) UNO.p1Name = state.p1Name;
             if (state.p2Name) UNO.p2Name = state.p2Name;
 
+            const claimed = ensureMySeat();
+            updateSeatBadge();
+            if (claimed) unoPushState();
             unoRender();
         });
 
