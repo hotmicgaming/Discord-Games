@@ -297,7 +297,7 @@
                             <th>Discord Player</th>
                             <th>Wins</th>
                             <th>Games</th>
-                            <th>Last Game</th>
+                            <th>Games Played</th>
                         </tr>
                     </thead>
                     <tbody id="lb-body">
@@ -363,15 +363,20 @@
                     bodyEl.innerHTML = '<tr><td colspan="5" class="lb-empty">No wins recorded yet — finish a match to claim #1!</td></tr>';
                 } else {
                     const medals = ['🥇', '🥈', '🥉'];
-                    bodyEl.innerHTML = list.slice(0, 20).map((p, i) => `
+                    bodyEl.innerHTML = list.slice(0, 20).map((p, i) => {
+                        const playedList = Array.isArray(p.gamesPlayed) && p.gamesPlayed.length
+                            ? p.gamesPlayed.join(', ')
+                            : (p.lastGame || '—');
+                        return `
                         <tr>
                             <td class="lb-rank">${medals[i] || `#${i + 1}`}</td>
                             <td style="font-weight:800;color:#FFFFFF;">${String(p.name).replace(/[<>&"]/g, '')}</td>
                             <td class="lb-wins">${p.wins}</td>
                             <td>${p.games}</td>
-                            <td style="color:#9CA3AF;">${String(p.lastGame || '—').replace(/[<>&"]/g, '')}</td>
+                            <td style="color:#9CA3AF;">${String(playedList).replace(/[<>&"]/g, '')}</td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
                 }
                 statusEl.textContent = `Live • Updated ${new Date().toLocaleTimeString()}`;
             } catch (err) {
@@ -429,6 +434,45 @@
         document.getElementById('live-rooms-refresh').onclick = loadLiveRooms;
         loadLiveRooms();
         setInterval(loadLiveRooms, 5000);
+
+        // 4. Auto-pull the player's real Discord display name when launched inside Discord
+        if (isInsideDiscord) {
+            (async () => {
+                try {
+                    const { DiscordSDK } = await import("https://esm.sh/@discord/embedded-app-sdk");
+                    const DISCORD_CLIENT_ID = "1587947695883030693";
+                    const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+                    await discordSdk.ready();
+
+                    const { code } = await discordSdk.commands.authorize({
+                        client_id: DISCORD_CLIENT_ID,
+                        response_type: "code",
+                        state: "",
+                        prompt: "none",
+                        scope: ["identify"]
+                    });
+
+                    const tokenRes = await fetch("/api/discord-token", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code })
+                    });
+                    if (!tokenRes.ok) return;
+                    const { access_token } = await tokenRes.json();
+                    if (!access_token) return;
+
+                    const auth = await discordSdk.commands.authenticate({ access_token });
+                    const discordName = (auth?.user?.global_name || auth?.user?.username || "").trim().slice(0, 24);
+                    if (discordName) {
+                        localStorage.setItem("dg_player_name", discordName);
+                        nameInput.value = discordName;
+                        updateGameLinks();
+                    }
+                } catch (err) {
+                    console.warn("Auto Discord name fetch skipped:", err.message);
+                }
+            })();
+        }
     </script>
 </body>
 </html>
