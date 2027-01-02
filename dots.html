@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dots &amp; Boxes — Discord Game Hub</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; background: none; border: none; color: inherit; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        a { text-decoration: none; color: inherit; }
+
+        .btn-tactile { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+        .btn-tactile:active:not(:disabled) { transform: scale(0.96); }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
+        }
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #38BDF8, #0284C7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.72rem; color: #9CA3AF; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill:hover { border-color: #38BDF8; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; }
+
+        main {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        .toolbar {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .status-text { font-size: 1rem; font-weight: 800; color: #38BDF8; }
+        .sub-text { font-size: 0.75rem; color: #9CA3AF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        select, .ctrl-btn {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .ctrl-btn:hover:not(:disabled) { border-color: #38BDF8; }
+
+        .board-card {
+            background: #1A2026;
+            border: 2px solid #2A333D;
+            border-radius: 24px;
+            padding: 24px 16px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            overflow-x: auto;
+        }
+        .hint-text {
+            text-align: center;
+            font-size: 0.78rem;
+            color: #9CA3AF;
+            margin: 0;
+        }
+
+        #db-board {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.info { background: #38BDF8; color: #121619; }
+        #toast.error { background: #FF1C25; color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-logo">🔲</div>
+                <div>
+                    <h1>Dots &amp; Boxes</h1>
+                    <p>Discord Community Game Hub</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="db-presence-badge" class="pill" style="color:#FCBC45;">🟡 1 Online (Waiting...)</span>
+                <span id="db-seat-badge" class="pill" style="color:#9CA3AF;">Seat: Local</span>
+                <a href="index.html" class="pill">← All Games</a>
+                <button id="db-invite-btn" class="pill btn-indigo btn-tactile">📨 Invite Player</button>
+                <button id="sound-toggle" class="pill btn-tactile">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <div>
+                <div id="db-status" class="status-text">Player 1's Turn (Orange)</div>
+                <div id="db-score" class="sub-text">Boxes — P1: 0 | P2: 0</div>
+            </div>
+            <div class="controls">
+                <select id="db-mode">
+                    <option value="pvp" selected>2P Multiplayer / Pass &amp; Play</option>
+                    <option value="ai">vs AI Bot</option>
+                </select>
+                <button id="db-reset-btn" class="ctrl-btn btn-tactile">🔄 New Game</button>
+            </div>
+        </div>
+
+        <div class="board-card">
+            <p class="hint-text">Click a <strong style="color:#E5E7EB;">dashed line</strong> between dots to draw a wall. Complete a box to claim it and earn a <strong style="color:#FCBC45;">bonus turn</strong>!</p>
+            <div id="db-board"></div>
+        </div>
+    </main>
+
+    <div id="toast" class="info"></div>
+
+    <script>
+        /* ==================== SOUND ENGINE ==================== */
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `show ${type}`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); }
+            catch (e) { showToast('Could not copy automatically', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        /* ==================== DOTS & BOXES CORE ==================== */
+        const CLIENT_ID = sessionStorage.getItem('dg_pid') || Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('dg_pid', CLIENT_ID);
+        window._dbClientId = CLIENT_ID;
+
+        const DB = {
+            n: 4, // 4x4 boxes (5x5 dots)
+            h: [],
+            v: [],
+            boxes: [],
+            turn: 1,
+            mode: 'pvp',
+            over: false,
+            winner: null,
+            p1Id: null,
+            p2Id: null,
+            p1Name: null,
+            p2Name: null,
+            seat: 'local'
+        };
+
+        function updateSeatBadge() {
+            const el = document.getElementById('db-seat-badge');
+            if (!el) return;
+            const myId = window._dbClientId || CLIENT_ID;
+            if (DB.mode !== 'pvp' || (!DB.p1Id && !DB.p2Id)) {
+                DB.seat = 'local';
+                el.textContent = 'Seat: Local';
+                el.style.color = '#9CA3AF';
+            } else if (DB.p1Id === myId) {
+                DB.seat = 'p1';
+                el.textContent = 'Seat: Player 1 (Orange)';
+                el.style.color = '#FF8422';
+            } else if (DB.p2Id === myId) {
+                DB.seat = 'p2';
+                el.textContent = 'Seat: Player 2 (Gold)';
+                el.style.color = '#FCBC45';
+            } else {
+                DB.seat = 'spectator';
+                el.textContent = '👀 Spectating';
+                el.style.color = '#38BDF8';
+            }
+        }
+
+        function dbInit(push = false) {
+            DB.mode = document.getElementById('db-mode').value;
+            DB.h = Array.from({ length: DB.n + 1 }, () => Array(DB.n).fill(0));
+            DB.v = Array.from({ length: DB.n }, () => Array(DB.n + 1).fill(0));
+            DB.boxes = Array.from({ length: DB.n }, () => Array(DB.n).fill(0));
+            DB.turn = 1;
+            DB.over = false;
+            DB.winner = null;
+            if (DB.mode === 'ai') {
+                DB.p1Id = null;
+                DB.p2Id = null;
+            }
+            updateSeatBadge();
+            dbRender();
+            if (push) dbPushState();
+        }
+
+        function dbCanAct() {
+            if (DB.over) return false;
+            if (DB.mode === 'ai') return DB.turn === 1;
+            if (DB.seat === 'spectator') return false;
+            if (DB.seat === 'local') return true;
+            return (DB.seat === 'p1' && DB.turn === 1) || (DB.seat === 'p2' && DB.turn === 2);
+        }
+
+        function dbClaimCheck() {
+            let gained = 0;
+            for (let r = 0; r < DB.n; r++) {
+                for (let c = 0; c < DB.n; c++) {
+                    if (!DB.boxes[r][c] && DB.h[r][c] && DB.h[r + 1][c] && DB.v[r][c] && DB.v[r][c + 1]) {
+                        DB.boxes[r][c] = DB.turn;
+                        gained++;
+                    }
+                }
+            }
+            return gained;
+        }
+
+        function dbClickEdge(type, r, c, isAi = false) {
+            if (DB.over) return;
+            if (!isAi && !dbCanAct()) {
+                if (DB.seat === 'spectator') showToast('Spectators cannot draw lines!', 'error');
+                else showToast('Wait for your turn!', 'error');
+                return;
+            }
+            if (type === 'h' && DB.h[r][c]) return;
+            if (type === 'v' && DB.v[r][c]) return;
+
+            if (type === 'h') DB.h[r][c] = DB.turn;
+            else DB.v[r][c] = DB.turn;
+
+            const gained = dbClaimCheck();
+            Sound.play(gained ? 'win' : 'click');
+
+            const p1 = DB.boxes.flat().filter(x => x === 1).length;
+            const p2 = DB.boxes.flat().filter(x => x === 2).length;
+            if (p1 + p2 === DB.n * DB.n) {
+                DB.over = true;
+                DB.winner = p1 === p2 ? 0 : (p1 > p2 ? 1 : 2);
+                Sound.play('win');
+                if (DB.winner > 0 && typeof window.reportMatchResult === 'function') {
+                    window.reportMatchResult(DB.winner, DB.winner === 1 ? 2 : 1);
+                }
+                dbRender();
+                dbPushState();
+                return;
+            }
+
+            if (!gained) {
+                DB.turn = DB.turn === 1 ? 2 : 1;
+            } else {
+                showToast(`+1 Box! Bonus turn!`);
+            }
+
+            dbRender();
+            dbPushState();
+
+            if (DB.mode === 'ai' && DB.turn === 2 && !DB.over) {
+                setTimeout(() => {
+                    const moves = [];
+                    for (let rr = 0; rr <= DB.n; rr++) for (let cc = 0; cc < DB.n; cc++) if (!DB.h[rr][cc]) moves.push(['h', rr, cc]);
+                    for (let rr = 0; rr < DB.n; rr++) for (let cc = 0; cc <= DB.n; cc++) if (!DB.v[rr][cc]) moves.push(['v', rr, cc]);
+                    if (moves.length) {
+                        const [t, rr, cc] = moves[Math.floor(Math.random() * moves.length)];
+                        dbClickEdge(t, rr, cc, true);
+                    }
+                }, 360);
+            }
+        }
+
+        function dbPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('dots', {
+                n: DB.n,
+                h: DB.h,
+                v: DB.v,
+                boxes: DB.boxes,
+                turn: DB.turn,
+                mode: DB.mode,
+                over: DB.over,
+                winner: DB.winner,
+                p1Id: DB.p1Id,
+                p2Id: DB.p2Id
+            });
+        }
+
+        function dbRender() {
+            const p1Label = DB.p1Name || 'Player 1';
+            const p2Label = DB.mode === 'ai' ? 'AI' : (DB.p2Name || 'Player 2');
+
+            const root = document.getElementById('db-board');
+            root.innerHTML = '';
+
+            for (let r = 0; r <= DB.n; r++) {
+                const dotRow = document.createElement('div');
+                dotRow.style.cssText = 'display:flex; align-items:center;';
+                for (let c = 0; c <= DB.n; c++) {
+                    const dot = document.createElement('span');
+                    dot.style.cssText = 'width:16px; height:16px; border-radius:9999px; background:#FFFFFF; display:inline-block; box-shadow:0 0 8px rgba(255,255,255,0.45); flex-shrink:0;';
+                    dotRow.appendChild(dot);
+
+                    if (c < DB.n) {
+                        const owner = DB.h[r][c];
+                        const edge = document.createElement('button');
+                        edge.title = 'Draw horizontal line';
+                        edge.style.cssText = `width:64px; height:16px; margin:0 4px; border-radius:9999px; flex-shrink:0; transition:all 0.15s ease; ${
+                            owner === 1
+                                ? 'background:#FF8422; box-shadow:0 0 10px rgba(255,132,34,0.7); border:2px solid #FFB37A;'
+                                : owner === 2
+                                ? 'background:#FCBC45; box-shadow:0 0 10px rgba(252,188,69,0.7); border:2px solid #FFE29A;'
+                                : 'background:#1B242C; border:2px dashed #4B5563;'
+                        }`;
+                        edge.onclick = () => dbClickEdge('h', r, c);
+                        dotRow.appendChild(edge);
+                    }
+                }
+                root.appendChild(dotRow);
+
+                if (r < DB.n) {
+                    const boxRow = document.createElement('div');
+                    boxRow.style.cssText = 'display:flex; align-items:center;';
+                    for (let c = 0; c <= DB.n; c++) {
+                        const owner = DB.v[r][c];
+                        const edge = document.createElement('button');
+                        edge.title = 'Draw vertical line';
+                        edge.style.cssText = `width:16px; height:64px; margin:4px 0; border-radius:9999px; flex-shrink:0; transition:all 0.15s ease; ${
+                            owner === 1
+                                ? 'background:#FF8422; box-shadow:0 0 10px rgba(255,132,34,0.7); border:2px solid #FFB37A;'
+                                : owner === 2
+                                ? 'background:#FCBC45; box-shadow:0 0 10px rgba(252,188,69,0.7); border:2px solid #FFE29A;'
+                                : 'background:#1B242C; border:2px dashed #4B5563;'
+                        }`;
+                        edge.onclick = () => dbClickEdge('v', r, c);
+                        boxRow.appendChild(edge);
+
+                        if (c < DB.n) {
+                            const bOwner = DB.boxes[r][c];
+                            const box = document.createElement('div');
+                            box.style.cssText = `width:64px; height:64px; margin:0 4px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.1rem; flex-shrink:0; ${
+                                bOwner === 1
+                                    ? 'background:rgba(255,132,34,0.28); color:#FF8422; border:2px solid rgba(255,132,34,0.6);'
+                                    : bOwner === 2
+                                    ? 'background:rgba(252,188,69,0.28); color:#FCBC45; border:2px solid rgba(252,188,69,0.6);'
+                                    : 'background:rgba(13,18,22,0.5); color:transparent;'
+                            }`;
+                            box.textContent = bOwner ? `P${bOwner}` : '';
+                            boxRow.appendChild(box);
+                        }
+                    }
+                    root.appendChild(boxRow);
+                }
+            }
+
+            const p1 = DB.boxes.flat().filter(x => x === 1).length;
+            const p2 = DB.boxes.flat().filter(x => x === 2).length;
+            const statusEl = document.getElementById('db-status');
+            if (DB.over) {
+                statusEl.textContent = DB.winner === 0
+                    ? `🤝 It's a Tie!`
+                    : `🏆 ${DB.winner === 1 ? p1Label : p2Label} Wins!`;
+            } else {
+                const turnName = DB.turn === 1 ? `${p1Label} (Orange)` : `${p2Label} (Gold)`;
+                statusEl.textContent = DB.seat === 'spectator'
+                    ? `👀 Spectating — ${turnName}'s Turn`
+                    : `${turnName}'s Turn`;
+            }
+            document.getElementById('db-score').textContent = `Boxes — ${p1Label}: ${p1} | ${p2Label}: ${p2}`;
+        }
+
+        document.getElementById('db-mode').onchange = () => dbInit(true);
+        document.getElementById('db-reset-btn').onclick = () => { Sound.play('click'); dbInit(true); };
+        document.getElementById('db-invite-btn').onclick = () => {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.get('room')) url.searchParams.set('room', `dots-${Math.random().toString(36).slice(2, 7)}`);
+            copyToClipboard(url.toString(), 'Invite link copied! Paste in Discord.');
+        };
+
+        window.addEventListener('discord-pvp-update', (e) => {
+            const { gameType, state } = e.detail || {};
+            if (gameType !== 'dots' || !state) return;
+
+            const myId = window._dbClientId || CLIENT_ID;
+            if (state.h) DB.h = state.h;
+            if (state.v) DB.v = state.v;
+            if (state.boxes) DB.boxes = state.boxes;
+            DB.turn = state.turn || DB.turn;
+            DB.mode = state.mode || DB.mode;
+            DB.over = !!state.over;
+            DB.winner = state.winner ?? null;
+
+            if (state.p1Id) DB.p1Id = state.p1Id;
+            if (state.p2Id) DB.p2Id = state.p2Id;
+            if (state.p1Name) DB.p1Name = state.p1Name;
+            if (state.p2Name) DB.p2Name = state.p2Name;
+
+            let claimedSeat = false;
+            if (DB.mode === 'pvp') {
+                if (!DB.p1Id) {
+                    DB.p1Id = myId;
+                    claimedSeat = true;
+                } else if (!DB.p2Id && myId !== DB.p1Id) {
+                    DB.p2Id = myId;
+                    claimedSeat = true;
+                }
+            }
+            updateSeatBadge();
+            if (claimedSeat) dbPushState();
+            dbRender();
+        });
+
+        dbInit(false);
+    </script>
+
+    <!-- Socket.IO + Smooth HTTP Polling Real-Time Bridge -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        (function initSocketBridge() {
+            const presenceBadge = document.getElementById("db-presence-badge");
+            const roomId = new URLSearchParams(window.location.search).get("room") || "dots-lobby";
+            const playerId = window._dbClientId;
+            const urlPlayerName = (new URLSearchParams(window.location.search).get("player") || "").trim().slice(0, 24);
+            if (urlPlayerName) localStorage.setItem("dg_player_name", urlPlayerName);
+            const playerName = (urlPlayerName || localStorage.getItem("dg_player_name") || "").trim().slice(0, 24);
+
+            window.reportMatchResult = (winnerNum, loserNum) => {
+                const isGeneric = (n) => !n || n === "Player 1" || n === "Player 2";
+                const mySeatNum = DB.seat === "p2" ? 2 : 1;
+                const resolveName = (num) => {
+                    const fromState = num === 1 ? DB.p1Name : DB.p2Name;
+                    if (!isGeneric(fromState)) return fromState;
+                    if (playerName && (DB.mode === "ai" ? num === 1 : num === mySeatNum)) return playerName;
+                    return num === 1 ? "Player 1" : (DB.mode === "ai" ? "AI" : "Player 2");
+                };
+                fetch("/api/leaderboard", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        winnerName: resolveName(winnerNum),
+                        loserName: resolveName(loserNum),
+                        gameType: "dots"
+                    })
+                }).catch(() => {});
+            };
+
+            function updatePresenceUI(online) {
+                if (!presenceBadge) return;
+                if (online >= 2) {
+                    presenceBadge.textContent = `🟢 ${online} Online`;
+                    presenceBadge.style.color = "#34D399";
+                } else {
+                    presenceBadge.textContent = `🟡 ${online} Online (Waiting...)`;
+                    presenceBadge.style.color = "#FCBC45";
+                }
+            }
+
+            let pollingStarted = false;
+            let lastStateHash = null;
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+
+                async function pollRoom() {
+                    try {
+                        const qs = new URLSearchParams({ gameType: "dots", playerId });
+                        if (playerName) qs.set("playerName", playerName);
+                        const res = await fetch(`${apiUrl}?${qs.toString()}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const nameChanged = (data.p1Name && data.p1Name !== DB.p1Name) || (data.p2Name && data.p2Name !== DB.p2Name);
+                        if (data.p1Name) DB.p1Name = data.p1Name;
+                        if (data.p2Name) DB.p2Name = data.p2Name;
+                        updatePresenceUI(data.online || 1);
+                        if (data.state) {
+                            const nextHash = JSON.stringify(data.state);
+                            if (nextHash !== lastStateHash || nameChanged) {
+                                lastStateHash = nextHash;
+                                window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: "dots", state: data.state }
+                                }));
+                            }
+                        } else if (data.seat === "p1" && DB.p1Id !== playerId) {
+                            DB.p1Id = playerId;
+                            updateSeatBadge();
+                            dbRender();
+                        } else if (data.seat === "p2" && DB.p2Id !== playerId) {
+                            DB.p2Id = playerId;
+                            updateSeatBadge();
+                            dbRender();
+                        } else if (nameChanged) {
+                            dbRender();
+                        }
+                    } catch (e) {}
+                }
+
+                window.discordSync = (_gameType, state) => {
+                    lastStateHash = JSON.stringify(state);
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "dots", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
+                return;
+            }
+
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
+            socket.on("connect", () => {
+                clearTimeout(fallbackTimer);
+                socket.emit("join-room", { roomId, gameType: "dots", playerId, playerName });
+            });
+
+            socket.on("room-init", (data) => {
+                if (!data) return;
+                if (data.p1Name) DB.p1Name = data.p1Name;
+                if (data.p2Name) DB.p2Name = data.p2Name;
+                updatePresenceUI(data.online || 1);
+                if (data.state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "dots", state: data.state }
+                    }));
+                } else if (data.seat === "p1") {
+                    DB.p1Id = playerId;
+                    updateSeatBadge();
+                    dbRender();
+                } else if (data.seat === "p2") {
+                    DB.p2Id = playerId;
+                    updateSeatBadge();
+                    dbRender();
+                }
+            });
+
+            socket.on("presence", (data) => {
+                if (data) updatePresenceUI(data.online || 1);
+            });
+
+            socket.on("state-update", (state) => {
+                if (state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "dots", state }
+                    }));
+                }
+            });
+
+            window.discordSync = (_gameType, state) => {
+                socket.emit("state-update", state);
+            };
+        })();
+    </script>
+</body>
+</html>
