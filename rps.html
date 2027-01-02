@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock Paper Scissors — Discord Game Hub</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; background: none; border: none; color: inherit; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        a { text-decoration: none; color: inherit; }
+
+        .btn-tactile { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+        .btn-tactile:active:not(:disabled) { transform: scale(0.96); }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
+        }
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #A855F7, #6366F1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.72rem; color: #9CA3AF; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill:hover { border-color: #C084FC; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; }
+
+        main {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        .toolbar {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .status-text { font-size: 1rem; font-weight: 800; color: #C084FC; }
+        .sub-text { font-size: 0.75rem; color: #9CA3AF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        select, .ctrl-btn {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .ctrl-btn:hover:not(:disabled) { border-color: #C084FC; }
+        .btn-purple { background: #A855F7; border-color: #A855F7; color: #FFFFFF; font-weight: 800; }
+        .btn-purple:hover:not(:disabled) { background: #9333EA; }
+
+        .arena-card {
+            background: #1A2026;
+            border: 2px solid #2A333D;
+            border-radius: 24px;
+            padding: 24px 18px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            text-align: center;
+        }
+        .picks-status {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .player-pill {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 14px;
+            padding: 10px 16px;
+            min-width: 150px;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+        .player-pill.ready {
+            border-color: #34D399;
+            color: #34D399;
+        }
+
+        .moves-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            max-width: 420px;
+            margin: 0 auto 18px;
+        }
+        .move-btn {
+            background: #121619;
+            border: 2px solid #2A333D;
+            border-radius: 18px;
+            padding: 18px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+        }
+        .move-btn:hover:not(:disabled) {
+            border-color: #C084FC;
+            background: rgba(168, 85, 247, 0.14);
+        }
+        .move-btn.selected {
+            border-color: #C084FC;
+            background: rgba(168, 85, 247, 0.25);
+        }
+        .move-emoji { font-size: 2.3rem; line-height: 1; }
+        .move-label { font-size: 0.78rem; color: #E5E7EB; }
+
+        .result-box {
+            min-height: 52px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin-top: 8px;
+        }
+        .hint-text {
+            text-align: center;
+            font-size: 0.76rem;
+            color: #9CA3AF;
+            margin-top: 14px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.info { background: #C084FC; color: #121619; }
+        #toast.error { background: #FF1C25; color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-logo">✊</div>
+                <div>
+                    <h1>Rock Paper Scissors</h1>
+                    <p>Discord Community Game Hub</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="rps-presence-badge" class="pill" style="color:#FCBC45;">🟡 1 Online (Waiting...)</span>
+                <span id="rps-seat-badge" class="pill" style="color:#9CA3AF;">Seat: Local</span>
+                <a href="index.html" class="pill">← All Games</a>
+                <button id="rps-invite-btn" class="pill btn-indigo btn-tactile">📨 Invite Player</button>
+                <button id="sound-toggle" class="pill btn-tactile">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <div>
+                <div id="rps-status" class="status-text">Best of 5 — Pick Your Move!</div>
+                <div id="rps-score" class="sub-text">P1: 0 | P2: 0 | Ties: 0 (First to 3 wins)</div>
+            </div>
+            <div class="controls">
+                <select id="rps-mode">
+                    <option value="pvp" selected>2P Multiplayer / Pass &amp; Play</option>
+                    <option value="ai">vs AI Bot</option>
+                </select>
+                <button id="rps-reset-btn" class="ctrl-btn btn-tactile">🔄 Reset</button>
+            </div>
+        </div>
+
+        <div class="arena-card">
+            <div class="picks-status">
+                <div id="rps-p1-pill" class="player-pill">Player 1: Choosing...</div>
+                <div id="rps-p2-pill" class="player-pill">Player 2: Choosing...</div>
+            </div>
+
+            <div class="moves-grid">
+                <button id="btn-rock" onclick="rpsPick('rock')" class="move-btn btn-tactile">
+                    <span class="move-emoji">✊</span>
+                    <span class="move-label">1 • Rock</span>
+                </button>
+                <button id="btn-paper" onclick="rpsPick('paper')" class="move-btn btn-tactile">
+                    <span class="move-emoji">✋</span>
+                    <span class="move-label">2 • Paper</span>
+                </button>
+                <button id="btn-scissors" onclick="rpsPick('scissors')" class="move-btn btn-tactile">
+                    <span class="move-emoji">✌️</span>
+                    <span class="move-label">3 • Scissors</span>
+                </button>
+            </div>
+
+            <div id="rps-result" class="result-box"></div>
+            <button id="rps-next-btn" class="ctrl-btn btn-purple btn-tactile" style="display:none;margin:12px auto 0;">Next Round →</button>
+        </div>
+
+        <p class="hint-text">Moves stay hidden in multiplayer until both players lock in! You can also press <strong>1</strong>, <strong>2</strong>, or <strong>3</strong> on your keyboard.</p>
+    </main>
+
+    <div id="toast" class="info"></div>
+
+    <script>
+        /* ==================== SOUND ENGINE ==================== */
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `show ${type}`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); }
+            catch (e) { showToast('Could not copy automatically', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        /* ==================== ROCK PAPER SCISSORS CORE ==================== */
+        const CLIENT_ID = sessionStorage.getItem('dg_pid') || Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('dg_pid', CLIENT_ID);
+        window._rpsClientId = CLIENT_ID;
+
+        const RPS_EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
+
+        const RPS = {
+            mode: 'pvp',
+            p1Pick: null,
+            p2Pick: null,
+            revealed: false,
+            lastResult: '',
+            score: { 1: 0, 2: 0, t: 0 },
+            over: false,
+            winner: null,
+            p1Id: null,
+            p2Id: null,
+            p1Name: null,
+            p2Name: null,
+            seat: 'local'
+        };
+
+        function updateSeatBadge() {
+            const el = document.getElementById('rps-seat-badge');
+            if (!el) return;
+            const myId = window._rpsClientId || CLIENT_ID;
+            if (RPS.mode !== 'pvp' || (!RPS.p1Id && !RPS.p2Id)) {
+                RPS.seat = 'local';
+                el.textContent = 'Seat: Local';
+                el.style.color = '#9CA3AF';
+            } else if (RPS.p1Id === myId) {
+                RPS.seat = 'p1';
+                el.textContent = 'Seat: Player 1';
+                el.style.color = '#C084FC';
+            } else if (RPS.p2Id === myId) {
+                RPS.seat = 'p2';
+                el.textContent = 'Seat: Player 2';
+                el.style.color = '#FCBC45';
+            } else {
+                RPS.seat = 'spectator';
+                el.textContent = '👀 Spectating';
+                el.style.color = '#38BDF8';
+            }
+        }
+
+        function rpsInit(push = false) {
+            RPS.mode = document.getElementById('rps-mode').value;
+            RPS.p1Pick = null;
+            RPS.p2Pick = null;
+            RPS.revealed = false;
+            RPS.lastResult = '';
+            RPS.score = { 1: 0, 2: 0, t: 0 };
+            RPS.over = false;
+            RPS.winner = null;
+            if (RPS.mode === 'ai') {
+                RPS.p1Id = null;
+                RPS.p2Id = null;
+            }
+            updateSeatBadge();
+            rpsRender();
+            if (push) rpsPushState();
+        }
+
+        function rpsResolve() {
+            const p1 = RPS.p1Pick, p2 = RPS.p2Pick;
+            const p1Label = RPS.p1Name || 'Player 1';
+            const p2Label = RPS.mode === 'ai' ? 'AI' : (RPS.p2Name || 'Player 2');
+            RPS.revealed = true;
+
+            if (p1 === p2) {
+                RPS.score.t++;
+                RPS.lastResult = `Tie! ${RPS_EMOJI[p1]} vs ${RPS_EMOJI[p2]}`;
+            } else if (
+                (p1 === 'rock' && p2 === 'scissors') ||
+                (p1 === 'paper' && p2 === 'rock') ||
+                (p1 === 'scissors' && p2 === 'paper')
+            ) {
+                RPS.score[1]++;
+                Sound.play('win');
+                RPS.lastResult = `${p1Label} wins round! ${RPS_EMOJI[p1]} beats ${RPS_EMOJI[p2]}`;
+            } else {
+                RPS.score[2]++;
+                RPS.lastResult = `${p2Label} wins round! ${RPS_EMOJI[p2]} beats ${RPS_EMOJI[p1]}`;
+            }
+
+            if (RPS.score[1] >= 3 || RPS.score[2] >= 3) {
+                RPS.over = true;
+                RPS.winner = RPS.score[1] >= 3 ? 1 : 2;
+                Sound.play('win');
+                if (typeof window.reportMatchResult === 'function') {
+                    window.reportMatchResult(RPS.winner, RPS.winner === 1 ? 2 : 1);
+                }
+            }
+        }
+
+        function rpsPick(choice) {
+            if (RPS.over || RPS.revealed) return;
+            if (RPS.seat === 'spectator') {
+                showToast('Spectators cannot pick moves!', 'error');
+                return;
+            }
+            Sound.play('click');
+
+            if (RPS.mode === 'ai') {
+                const opts = ['rock', 'paper', 'scissors'];
+                RPS.p1Pick = choice;
+                RPS.p2Pick = opts[Math.floor(Math.random() * 3)];
+                rpsResolve();
+            } else if (RPS.seat === 'p1') {
+                RPS.p1Pick = choice;
+                if (RPS.p1Pick && RPS.p2Pick) rpsResolve();
+                else showToast('Move locked in! Waiting for Player 2...');
+            } else if (RPS.seat === 'p2') {
+                RPS.p2Pick = choice;
+                if (RPS.p1Pick && RPS.p2Pick) rpsResolve();
+                else showToast('Move locked in! Waiting for Player 1...');
+            } else {
+                // Local Pass & Play
+                if (!RPS.p1Pick) {
+                    RPS.p1Pick = choice;
+                    showToast('Player 1 locked in! Player 2 pick now.');
+                } else {
+                    RPS.p2Pick = choice;
+                    rpsResolve();
+                }
+            }
+            rpsRender();
+            rpsPushState();
+        }
+
+        function rpsNextRound() {
+            if (RPS.over) return;
+            RPS.p1Pick = null;
+            RPS.p2Pick = null;
+            RPS.revealed = false;
+            RPS.lastResult = '';
+            Sound.play('click');
+            rpsRender();
+            rpsPushState();
+        }
+
+        function rpsPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('rps', {
+                mode: RPS.mode,
+                p1Pick: RPS.p1Pick,
+                p2Pick: RPS.p2Pick,
+                revealed: RPS.revealed,
+                lastResult: RPS.lastResult,
+                score: RPS.score,
+                over: RPS.over,
+                winner: RPS.winner,
+                p1Id: RPS.p1Id,
+                p2Id: RPS.p2Id
+            });
+        }
+
+        function rpsRender() {
+            const p1Label = RPS.p1Name || 'Player 1';
+            const p2Label = RPS.mode === 'ai' ? 'AI' : (RPS.p2Name || 'Player 2');
+
+            const statusEl = document.getElementById('rps-status');
+            if (RPS.over) {
+                statusEl.textContent = `🏆 ${RPS.winner === 1 ? p1Label : p2Label} Wins the Match!`;
+            } else if (RPS.revealed) {
+                statusEl.textContent = `Round Complete!`;
+            } else {
+                statusEl.textContent = RPS.seat === 'spectator'
+                    ? `👀 Spectating — Waiting for picks...`
+                    : `Best of 5 — Pick Your Move!`;
+            }
+            document.getElementById('rps-score').textContent = `${p1Label}: ${RPS.score[1]} | ${p2Label}: ${RPS.score[2]} | Ties: ${RPS.score.t} (First to 3 wins)`;
+
+            const p1Pill = document.getElementById('rps-p1-pill');
+            const p2Pill = document.getElementById('rps-p2-pill');
+            p1Pill.classList.toggle('ready', !!RPS.p1Pick);
+            p2Pill.classList.toggle('ready', !!RPS.p2Pick);
+            p1Pill.textContent = RPS.revealed
+                ? `${p1Label}: ${RPS_EMOJI[RPS.p1Pick]}`
+                : `${p1Label}: ${RPS.p1Pick ? 'Locked In ✓' : 'Choosing...'}`;
+            p2Pill.textContent = RPS.revealed
+                ? `${p2Label}: ${RPS_EMOJI[RPS.p2Pick]}`
+                : `${p2Label}: ${RPS.p2Pick ? 'Locked In ✓' : 'Choosing...'}`;
+
+            const myPick = RPS.seat === 'p1' ? RPS.p1Pick : (RPS.seat === 'p2' ? RPS.p2Pick : null);
+            ['rock', 'paper', 'scissors'].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                btn.classList.toggle('selected', !RPS.revealed && myPick === m);
+                btn.disabled = RPS.over || RPS.revealed || RPS.seat === 'spectator';
+            });
+
+            document.getElementById('rps-result').textContent = RPS.lastResult || '';
+            document.getElementById('rps-next-btn').style.display = (RPS.revealed && !RPS.over) ? 'inline-block' : 'none';
+        }
+
+        document.getElementById('rps-next-btn').onclick = rpsNextRound;
+        document.getElementById('rps-mode').onchange = () => rpsInit(true);
+        document.getElementById('rps-reset-btn').onclick = () => { Sound.play('click'); rpsInit(true); };
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (/^[1-3]$/.test(e.key)) rpsPick(['rock', 'paper', 'scissors'][parseInt(e.key, 10) - 1]);
+        });
+        document.getElementById('rps-invite-btn').onclick = () => {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.get('room')) url.searchParams.set('room', `rps-${Math.random().toString(36).slice(2, 7)}`);
+            copyToClipboard(url.toString(), 'Invite link copied! Paste in Discord.');
+        };
+
+        window.addEventListener('discord-pvp-update', (e) => {
+            const { gameType, state } = e.detail || {};
+            if (gameType !== 'rps' || !state) return;
+
+            const myId = window._rpsClientId || CLIENT_ID;
+            RPS.mode = state.mode || RPS.mode;
+            RPS.p1Pick = state.p1Pick ?? null;
+            RPS.p2Pick = state.p2Pick ?? null;
+            RPS.revealed = !!state.revealed;
+            RPS.lastResult = state.lastResult || '';
+            if (state.score) RPS.score = state.score;
+            RPS.over = !!state.over;
+            RPS.winner = state.winner ?? null;
+
+            if (state.p1Id) RPS.p1Id = state.p1Id;
+            if (state.p2Id) RPS.p2Id = state.p2Id;
+            if (state.p1Name) RPS.p1Name = state.p1Name;
+            if (state.p2Name) RPS.p2Name = state.p2Name;
+
+            let claimedSeat = false;
+            if (RPS.mode === 'pvp') {
+                if (!RPS.p1Id) {
+                    RPS.p1Id = myId;
+                    claimedSeat = true;
+                } else if (!RPS.p2Id && myId !== RPS.p1Id) {
+                    RPS.p2Id = myId;
+                    claimedSeat = true;
+                }
+            }
+            updateSeatBadge();
+            if (claimedSeat) rpsPushState();
+            rpsRender();
+        });
+
+        rpsInit(false);
+    </script>
+
+    <!-- Socket.IO + Smooth HTTP Polling Real-Time Bridge -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        (function initSocketBridge() {
+            const presenceBadge = document.getElementById("rps-presence-badge");
+            const roomId = new URLSearchParams(window.location.search).get("room") || "rps-lobby";
+            const playerId = window._rpsClientId;
+            const urlPlayerName = (new URLSearchParams(window.location.search).get("player") || "").trim().slice(0, 24);
+            if (urlPlayerName) localStorage.setItem("dg_player_name", urlPlayerName);
+            const playerName = (urlPlayerName || localStorage.getItem("dg_player_name") || "").trim().slice(0, 24);
+
+            window.reportMatchResult = (winnerNum, loserNum) => {
+                const isGeneric = (n) => !n || n === "Player 1" || n === "Player 2";
+                const mySeatNum = RPS.seat === "p2" ? 2 : 1;
+                const resolveName = (num) => {
+                    const fromState = num === 1 ? RPS.p1Name : RPS.p2Name;
+                    if (!isGeneric(fromState)) return fromState;
+                    if (playerName && (RPS.mode === "ai" ? num === 1 : num === mySeatNum)) return playerName;
+                    return num === 1 ? "Player 1" : (RPS.mode === "ai" ? "AI" : "Player 2");
+                };
+                fetch("/api/leaderboard", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        winnerName: resolveName(winnerNum),
+                        loserName: resolveName(loserNum),
+                        gameType: "rps"
+                    })
+                }).catch(() => {});
+            };
+
+            function updatePresenceUI(online) {
+                if (!presenceBadge) return;
+                if (online >= 2) {
+                    presenceBadge.textContent = `🟢 ${online} Online`;
+                    presenceBadge.style.color = "#34D399";
+                } else {
+                    presenceBadge.textContent = `🟡 ${online} Online (Waiting...)`;
+                    presenceBadge.style.color = "#FCBC45";
+                }
+            }
+
+            let pollingStarted = false;
+            let lastStateHash = null;
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+
+                async function pollRoom() {
+                    try {
+                        const qs = new URLSearchParams({ gameType: "rps", playerId });
+                        if (playerName) qs.set("playerName", playerName);
+                        const res = await fetch(`${apiUrl}?${qs.toString()}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const nameChanged = (data.p1Name && data.p1Name !== RPS.p1Name) || (data.p2Name && data.p2Name !== RPS.p2Name);
+                        if (data.p1Name) RPS.p1Name = data.p1Name;
+                        if (data.p2Name) RPS.p2Name = data.p2Name;
+                        updatePresenceUI(data.online || 1);
+                        if (data.state) {
+                            const nextHash = JSON.stringify(data.state);
+                            if (nextHash !== lastStateHash || nameChanged) {
+                                lastStateHash = nextHash;
+                                window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: "rps", state: data.state }
+                                }));
+                            }
+                        } else if (data.seat === "p1" && RPS.p1Id !== playerId) {
+                            RPS.p1Id = playerId;
+                            updateSeatBadge();
+                            rpsRender();
+                        } else if (data.seat === "p2" && RPS.p2Id !== playerId) {
+                            RPS.p2Id = playerId;
+                            updateSeatBadge();
+                            rpsRender();
+                        } else if (nameChanged) {
+                            rpsRender();
+                        }
+                    } catch (e) {}
+                }
+
+                window.discordSync = (_gameType, state) => {
+                    lastStateHash = JSON.stringify(state);
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "rps", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
+                return;
+            }
+
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
+            socket.on("connect", () => {
+                clearTimeout(fallbackTimer);
+                socket.emit("join-room", { roomId, gameType: "rps", playerId, playerName });
+            });
+
+            socket.on("room-init", (data) => {
+                if (!data) return;
+                if (data.p1Name) RPS.p1Name = data.p1Name;
+                if (data.p2Name) RPS.p2Name = data.p2Name;
+                updatePresenceUI(data.online || 1);
+                if (data.state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "rps", state: data.state }
+                    }));
+                } else if (data.seat === "p1") {
+                    RPS.p1Id = playerId;
+                    updateSeatBadge();
+                    rpsRender();
+                } else if (data.seat === "p2") {
+                    RPS.p2Id = playerId;
+                    updateSeatBadge();
+                    rpsRender();
+                }
+            });
+
+            socket.on("presence", (data) => {
+                if (data) updatePresenceUI(data.online || 1);
+            });
+
+            socket.on("state-update", (state) => {
+                if (state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "rps", state }
+                    }));
+                }
+            });
+
+            window.discordSync = (_gameType, state) => {
+                socket.emit("state-update", state);
+            };
+        })();
+    </script>
+</body>
+</html>
