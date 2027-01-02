@@ -29,6 +29,33 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(express.static(path.join(__dirname)));
 
+// Exchange Discord Activity OAuth code for an access token (keeps Client Secret on the server)
+app.post("/api/discord-token", async (req, res) => {
+  const { code } = req.body || {};
+  const clientId = process.env.DISCORD_CLIENT_ID || "1587947695883030693";
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
+  if (!code || !clientSecret) {
+    return res.status(400).json({ error: "Missing OAuth code or DISCORD_CLIENT_SECRET" });
+  }
+  try {
+    const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "authorization_code",
+        code
+      })
+    });
+    const data = await tokenRes.json();
+    if (!tokenRes.ok) return res.status(tokenRes.status).json(data);
+    res.json({ access_token: data.access_token });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ------------------------------------------------------------------
 // 1. REAL-TIME ROOM STATE (Socket.IO + HTTP polling fallback)
 // ------------------------------------------------------------------
@@ -183,14 +210,23 @@ app.get("/api/leaderboard", async (_req, res) => {
 app.post("/api/leaderboard", async (req, res) => {
   const { winnerName, loserName, gameType } = req.body || {};
   const gameLabel = gameType ? gameType.charAt(0).toUpperCase() + gameType.slice(1) : "Battleship";
+  const recordGame = (entry) => {
+    if (!Array.isArray(entry.gamesPlayed)) {
+      entry.gamesPlayed = entry.lastGame ? [entry.lastGame] : [];
+    }
+    if (!entry.gamesPlayed.includes(gameLabel)) {
+      entry.gamesPlayed.push(gameLabel);
+    }
+    entry.lastGame = gameLabel;
+  };
   let changed = false;
   if (winnerName && typeof winnerName === "string") {
     const cleanWinner = winnerName.trim().slice(0, 24);
     if (cleanWinner) {
-      const entry = leaderboard.get(cleanWinner) || { wins: 0, games: 0, lastGame: gameLabel };
+      const entry = leaderboard.get(cleanWinner) || { wins: 0, games: 0, lastGame: gameLabel, gamesPlayed: [] };
       entry.wins += 1;
       entry.games += 1;
-      entry.lastGame = gameLabel;
+      recordGame(entry);
       leaderboard.set(cleanWinner, entry);
       changed = true;
     }
@@ -198,9 +234,9 @@ app.post("/api/leaderboard", async (req, res) => {
   if (loserName && typeof loserName === "string") {
     const cleanLoser = loserName.trim().slice(0, 24);
     if (cleanLoser) {
-      const entry = leaderboard.get(cleanLoser) || { wins: 0, games: 0, lastGame: gameLabel };
+      const entry = leaderboard.get(cleanLoser) || { wins: 0, games: 0, lastGame: gameLabel, gamesPlayed: [] };
       entry.games += 1;
-      entry.lastGame = gameLabel;
+      recordGame(entry);
       leaderboard.set(cleanLoser, entry);
       changed = true;
     }
