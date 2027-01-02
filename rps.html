@@ -246,15 +246,15 @@
             </div>
 
             <div class="moves-grid">
-                <button id="btn-rock" onclick="rpsPick('rock')" class="move-btn btn-tactile">
+                <button id="btn-rock" class="move-btn btn-tactile">
                     <span class="move-emoji">✊</span>
                     <span class="move-label">1 • Rock</span>
                 </button>
-                <button id="btn-paper" onclick="rpsPick('paper')" class="move-btn btn-tactile">
+                <button id="btn-paper" class="move-btn btn-tactile">
                     <span class="move-emoji">✋</span>
                     <span class="move-label">2 • Paper</span>
                 </button>
-                <button id="btn-scissors" onclick="rpsPick('scissors')" class="move-btn btn-tactile">
+                <button id="btn-scissors" class="move-btn btn-tactile">
                     <span class="move-emoji">✌️</span>
                     <span class="move-label">3 • Scissors</span>
                 </button>
@@ -521,9 +521,12 @@
             });
 
             document.getElementById('rps-result').textContent = RPS.lastResult || '';
-            document.getElementById('rps-next-btn').style.display = (RPS.revealed && !RPS.over) ? 'inline-block' : 'none';
+            document.getElementById('rps-next-btn').style.display = (RPS.revealed && !RPS.over && RPS.seat !== 'spectator') ? 'inline-flex' : 'none';
         }
 
+        document.getElementById('btn-rock').addEventListener('click', () => rpsPick('rock'));
+        document.getElementById('btn-paper').addEventListener('click', () => rpsPick('paper'));
+        document.getElementById('btn-scissors').addEventListener('click', () => rpsPick('scissors'));
         document.getElementById('rps-next-btn').onclick = rpsNextRound;
         document.getElementById('rps-mode').onchange = () => rpsInit(true);
         document.getElementById('rps-reset-btn').onclick = () => { Sound.play('click'); rpsInit(true); };
