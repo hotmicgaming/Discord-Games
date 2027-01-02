@@ -993,25 +993,23 @@
                 }).catch(() => {});
             };
 
-                pollRoom();
-                setInterval(pollRoom, 1500);
+            function updatePresenceUI(online) {
+                if (!presenceBadge) return;
+                if (online >= 2) {
+                    presenceBadge.textContent = `🟢 ${online} Online`;
+                    presenceBadge.style.color = "#34D399";
+                } else {
+                    presenceBadge.textContent = `🟡 ${online} Online (Waiting...)`;
+                    presenceBadge.style.color = "#FCBC45";
+                }
             }
 
-            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
-            if (isInsideDiscord || typeof io !== "function") {
-                startHttpPolling();
-                return;
-            }
+            let pollingStarted = false;
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
 
-            // Always connect to the same origin so Discord's Activity proxy (*.discordsays.com) allows it
-            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
-            const fallbackTimer = setTimeout(() => {
-                if (!socket.connected) startHttpPolling();
-            }, 2500);
-
-            socket.on("connect", () => {
-                clearTimeout(fallbackTimer);
-                socket.emit("join-room", { roomId, gameType: "battleship", playerId });
                 async function pollRoom() {
                     try {
                         const qs = new URLSearchParams({ gameType: "battleship", playerId });
@@ -1035,9 +1033,56 @@
                         }
                     } catch (e) {}
                 }
+
+                window.discordSync = (_gameType, state) => {
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "battleship", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
+                return;
+            }
+
+            // Always connect to the same origin so Discord's Activity proxy (*.discordsays.com) allows it
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
             socket.on("connect", () => {
                 clearTimeout(fallbackTimer);
                 socket.emit("join-room", { roomId, gameType: "battleship", playerId, playerName });
+            });
+
+            socket.on("room-init", (data) => {
+                if (!data) return;
+                if (data.p1Name) BS.p1Name = data.p1Name;
+                if (data.p2Name) BS.p2Name = data.p2Name;
+                updatePresenceUI(data.online || 1);
+                if (data.state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "battleship", state: data.state }
+                    }));
+                } else if (data.seat === "p1") {
+                    BS.p1Id = playerId;
+                    updateSeatBadge();
+                } else if (data.seat === "p2") {
+                    BS.p2Id = playerId;
+                    updateSeatBadge();
+                }
+            });
+
+            socket.on("presence", (data) => {
+                if (data) updatePresenceUI(data.online || 1);
             });
 
             socket.on("state-update", (state) => {
