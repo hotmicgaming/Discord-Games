@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Match — Discord Game Hub</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #121619;
+            color: #F3F4F6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; background: none; border: none; color: inherit; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        a { text-decoration: none; color: inherit; }
+
+        .btn-tactile { transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease; }
+        .btn-tactile:active:not(:disabled) { transform: scale(0.96); }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(26, 32, 38, 0.92);
+            border-bottom: 1px solid #2A333D;
+            padding: 12px 16px;
+        }
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #F472B6, #DB2777);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .brand h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; }
+        .brand p { margin: 2px 0 0; font-size: 0.72rem; color: #9CA3AF; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pill {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #121619;
+            border: 1px solid #2A333D;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill:hover { border-color: #F472B6; }
+        .btn-indigo { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
+        .btn-indigo:hover:not(:disabled) { background: #6366F1; }
+
+        main {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        .toolbar {
+            background: #1A2026;
+            border: 1px solid #2A333D;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .status-text { font-size: 1rem; font-weight: 800; color: #F472B6; }
+        .sub-text { font-size: 0.75rem; color: #9CA3AF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        select, .ctrl-btn {
+            background: #121619;
+            border: 1px solid #2A333D;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .ctrl-btn:hover:not(:disabled) { border-color: #F472B6; }
+
+        .board-card {
+            background: #1A2026;
+            border: 2px solid #2A333D;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+            max-width: 460px;
+            margin: 0 auto;
+        }
+        .mem-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .mem-card {
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            background: #121619;
+            border: 2px solid #2A333D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .mem-card:hover:not(:disabled) { border-color: #F472B6; }
+        .mem-card.open {
+            background: #1E293B;
+            border-color: #FFFFFF;
+            transform: scale(1.03);
+        }
+        .mem-card.matched {
+            background: rgba(236, 72, 153, 0.22);
+            border-color: #F472B6;
+        }
+
+        .hint-text {
+            text-align: center;
+            font-size: 0.78rem;
+            color: #9CA3AF;
+            margin-top: 14px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.info { background: #F472B6; color: #121619; }
+        #toast.error { background: #FF1C25; color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-logo">🃏</div>
+                <div>
+                    <h1>Memory Match</h1>
+                    <p>Discord Community Game Hub</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="mem-presence-badge" class="pill" style="color:#FCBC45;">🟡 1 Online (Waiting...)</span>
+                <span id="mem-seat-badge" class="pill" style="color:#9CA3AF;">Seat: Local</span>
+                <a href="index.html" class="pill">← All Games</a>
+                <button id="mem-invite-btn" class="pill btn-indigo btn-tactile">📨 Invite Player</button>
+                <button id="sound-toggle" class="pill btn-tactile">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <div>
+                <div id="mem-status" class="status-text">Match All 8 Pairs!</div>
+                <div id="mem-meta" class="sub-text">P1: 0 | P2: 0 | Pairs: 0/8</div>
+            </div>
+            <div class="controls">
+                <select id="mem-mode">
+                    <option value="pvp" selected>1v1 Score Race</option>
+                    <option value="solo">Solo Race</option>
+                </select>
+                <button id="mem-reset-btn" class="ctrl-btn btn-tactile">🔄 Shuffle</button>
+            </div>
+        </div>
+
+        <div class="board-card">
+            <div id="mem-grid" class="mem-grid"></div>
+        </div>
+
+        <p class="hint-text">Flip two cards to find a matching pair. Matching a pair scores a point and gives you another turn!</p>
+    </main>
+
+    <div id="toast" class="info"></div>
+
+    <script>
+        /* ==================== SOUND ENGINE ==================== */
+        const Sound = {
+            ctx: null,
+            enabled: true,
+            init() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    const now = this.ctx.currentTime;
+                    if (type === 'click') {
+                        o.frequency.setValueAtTime(520, now);
+                        o.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                        g.gain.setValueAtTime(0.08, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        o.start(now); o.stop(now + 0.07);
+                    } else if (type === 'win') {
+                        [523, 659, 784, 1046].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                            osc.connect(gain); gain.connect(this.ctx.destination);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.1, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+
+        document.getElementById('sound-toggle').onclick = () => {
+            Sound.enabled = !Sound.enabled;
+            document.getElementById('sound-icon').textContent = Sound.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = Sound.enabled ? 'SFX On' : 'Muted';
+        };
+
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `show ${type}`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function copyToClipboard(text, msg = 'Copied!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(msg); }
+            catch (e) { showToast('Could not copy automatically', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        /* ==================== MEMORY MATCH CORE ==================== */
+        const MEM_ICONS = ['🎮', '🎧', '🔥', '⚡', '🚀', '👑', '🎯', '💎'];
+        const CLIENT_ID = sessionStorage.getItem('dg_pid') || Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('dg_pid', CLIENT_ID);
+        window._memClientId = CLIENT_ID;
+
+        const MEM = {
+            cards: [],
+            flipped: [],
+            moves: 0,
+            pairs: 0,
+            turn: 1,
+            mode: 'pvp',
+            scores: { 1: 0, 2: 0 },
+            lock: false,
+            secs: 0,
+            timer: null,
+            p1Id: null,
+            p2Id: null,
+            p1Name: null,
+            p2Name: null,
+            seat: 'local'
+        };
+
+        function updateSeatBadge() {
+            const el = document.getElementById('mem-seat-badge');
+            if (!el) return;
+            const myId = window._memClientId || CLIENT_ID;
+            if (MEM.mode !== 'pvp' || (!MEM.p1Id && !MEM.p2Id)) {
+                MEM.seat = 'local';
+                el.textContent = 'Seat: Local';
+                el.style.color = '#9CA3AF';
+            } else if (MEM.p1Id === myId) {
+                MEM.seat = 'p1';
+                el.textContent = 'Seat: Player 1';
+                el.style.color = '#F472B6';
+            } else if (MEM.p2Id === myId) {
+                MEM.seat = 'p2';
+                el.textContent = 'Seat: Player 2';
+                el.style.color = '#FCBC45';
+            } else {
+                MEM.seat = 'spectator';
+                el.textContent = '👀 Spectating';
+                el.style.color = '#38BDF8';
+            }
+        }
+
+        function memInit(push = false) {
+            clearInterval(MEM.timer);
+            MEM.mode = document.getElementById('mem-mode').value;
+            MEM.secs = 0;
+            MEM.moves = 0;
+            MEM.pairs = 0;
+            MEM.flipped = [];
+            MEM.turn = 1;
+            MEM.scores = { 1: 0, 2: 0 };
+            MEM.lock = false;
+            const deck = [...MEM_ICONS, ...MEM_ICONS].sort(() => Math.random() - 0.5);
+            MEM.cards = deck.map(icon => ({ icon, open: false, matched: false }));
+            if (MEM.mode === 'solo') {
+                MEM.p1Id = null;
+                MEM.p2Id = null;
+            }
+            MEM.timer = setInterval(() => {
+                if (MEM.pairs < 8) {
+                    MEM.secs++;
+                    memUpdateMeta();
+                }
+            }, 1000);
+            updateSeatBadge();
+            memRender();
+            if (push) memPushState();
+        }
+
+        function memCanAct() {
+            if (MEM.lock || MEM.pairs >= 8) return false;
+            if (MEM.mode === 'solo') return true;
+            if (MEM.seat === 'spectator') return false;
+            if (MEM.seat === 'local') return true;
+            return (MEM.seat === 'p1' && MEM.turn === 1) || (MEM.seat === 'p2' && MEM.turn === 2);
+        }
+
+        function memFlip(i) {
+            if (!memCanAct()) {
+                if (MEM.seat === 'spectator') showToast('Spectators cannot flip cards!', 'error');
+                else if (!MEM.lock && MEM.pairs < 8) showToast('Wait for your turn!', 'error');
+                return;
+            }
+            const card = MEM.cards[i];
+            if (!card || card.open || card.matched) return;
+
+            Sound.play('click');
+            card.open = true;
+            MEM.flipped.push(i);
+            memRender();
+            memPushState();
+
+            if (MEM.flipped.length === 2) {
+                MEM.moves++;
+                MEM.lock = true;
+                const [a, b] = MEM.flipped;
+                if (MEM.cards[a].icon === MEM.cards[b].icon) {
+                    MEM.cards[a].matched = MEM.cards[b].matched = true;
+                    MEM.pairs++;
+                    MEM.scores[MEM.turn]++;
+                    MEM.flipped = [];
+                    MEM.lock = false;
+                    Sound.play('win');
+                    if (MEM.pairs === 8) {
+                        clearInterval(MEM.timer);
+                        if (MEM.mode === 'solo') {
+                            if (typeof window.reportMatchResult === 'function') window.reportMatchResult(1, 2);
+                        } else if (MEM.scores[1] !== MEM.scores[2]) {
+                            const w = MEM.scores[1] > MEM.scores[2] ? 1 : 2;
+                            if (typeof window.reportMatchResult === 'function') window.reportMatchResult(w, w === 1 ? 2 : 1);
+                        }
+                    }
+                    memRender();
+                    memPushState();
+                } else {
+                    setTimeout(() => {
+                        MEM.cards[a].open = MEM.cards[b].open = false;
+                        MEM.flipped = [];
+                        MEM.lock = false;
+                        if (MEM.mode === 'pvp') MEM.turn = MEM.turn === 1 ? 2 : 1;
+                        memRender();
+                        memPushState();
+                    }, 700);
+                }
+            }
+        }
+
+        function memPushState() {
+            if (typeof window.discordSync !== 'function') return;
+            window.discordSync('memory', {
+                cards: MEM.cards,
+                flipped: MEM.flipped,
+                moves: MEM.moves,
+                pairs: MEM.pairs,
+                turn: MEM.turn,
+                mode: MEM.mode,
+                scores: MEM.scores,
+                p1Id: MEM.p1Id,
+                p2Id: MEM.p2Id
+            });
+        }
+
+        function memUpdateMeta() {
+            const p1Label = MEM.p1Name || 'Player 1';
+            const p2Label = MEM.p2Name || 'Player 2';
+            const statusEl = document.getElementById('mem-status');
+            if (MEM.pairs >= 8) {
+                if (MEM.mode === 'solo') {
+                    statusEl.textContent = `🎉 Cleared in ${MEM.moves} moves (${MEM.secs}s)!`;
+                } else if (MEM.scores[1] === MEM.scores[2]) {
+                    statusEl.textContent = `🤝 It's a Tie! (${MEM.scores[1]}–${MEM.scores[2]})`;
+                } else {
+                    const winner = MEM.scores[1] > MEM.scores[2] ? p1Label : p2Label;
+                    statusEl.textContent = `🏆 ${winner} Wins!`;
+                }
+            } else if (MEM.mode === 'solo') {
+                statusEl.textContent = `Match All 8 Pairs!`;
+            } else {
+                const turnName = MEM.turn === 1 ? p1Label : p2Label;
+                statusEl.textContent = MEM.seat === 'spectator'
+                    ? `👀 Spectating — ${turnName}'s Turn`
+                    : `${turnName}'s Turn`;
+            }
+
+            document.getElementById('mem-meta').textContent = MEM.mode === 'pvp'
+                ? `${p1Label}: ${MEM.scores[1]} | ${p2Label}: ${MEM.scores[2]} | Pairs: ${MEM.pairs}/8`
+                : `Moves: ${MEM.moves} | Pairs: ${MEM.pairs}/8 | Time: ${MEM.secs}s`;
+        }
+
+        function memRender() {
+            const g = document.getElementById('mem-grid');
+            g.innerHTML = '';
+            MEM.cards.forEach((c, i) => {
+                const btn = document.createElement('button');
+                btn.className = `mem-card btn-tactile ${c.matched ? 'matched' : c.open ? 'open' : ''}`;
+                btn.textContent = (c.open || c.matched) ? c.icon : '❓';
+                btn.onclick = () => memFlip(i);
+                g.appendChild(btn);
+            });
+            memUpdateMeta();
+        }
+
+        document.getElementById('mem-mode').onchange = () => memInit(true);
+        document.getElementById('mem-reset-btn').onclick = () => { Sound.play('click'); memInit(true); };
+        document.getElementById('mem-invite-btn').onclick = () => {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.get('room')) url.searchParams.set('room', `mem-${Math.random().toString(36).slice(2, 7)}`);
+            copyToClipboard(url.toString(), 'Invite link copied! Paste in Discord.');
+        };
+
+        window.addEventListener('discord-pvp-update', (e) => {
+            const { gameType, state } = e.detail || {};
+            if (gameType !== 'memory' || !state) return;
+
+            const myId = window._memClientId || CLIENT_ID;
+            if (Array.isArray(state.cards) && state.cards.length === 16) MEM.cards = state.cards;
+            if (Array.isArray(state.flipped)) MEM.flipped = state.flipped;
+            if (typeof state.moves === 'number') MEM.moves = state.moves;
+            if (typeof state.pairs === 'number') MEM.pairs = state.pairs;
+            if (state.turn) MEM.turn = state.turn;
+            if (state.mode) MEM.mode = state.mode;
+            if (state.scores) MEM.scores = state.scores;
+
+            if (state.p1Id) MEM.p1Id = state.p1Id;
+            if (state.p2Id) MEM.p2Id = state.p2Id;
+            if (state.p1Name) MEM.p1Name = state.p1Name;
+            if (state.p2Name) MEM.p2Name = state.p2Name;
+
+            let claimedSeat = false;
+            if (MEM.mode === 'pvp') {
+                if (!MEM.p1Id) {
+                    MEM.p1Id = myId;
+                    claimedSeat = true;
+                } else if (!MEM.p2Id && myId !== MEM.p1Id) {
+                    MEM.p2Id = myId;
+                    claimedSeat = true;
+                }
+            }
+            updateSeatBadge();
+            if (claimedSeat) memPushState();
+            memRender();
+        });
+
+        memInit(false);
+    </script>
+
+    <!-- Socket.IO + Smooth HTTP Polling Real-Time Bridge -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        (function initSocketBridge() {
+            const presenceBadge = document.getElementById("mem-presence-badge");
+            const roomId = new URLSearchParams(window.location.search).get("room") || "memory-lobby";
+            const playerId = window._memClientId;
+            const urlPlayerName = (new URLSearchParams(window.location.search).get("player") || "").trim().slice(0, 24);
+            if (urlPlayerName) localStorage.setItem("dg_player_name", urlPlayerName);
+            const playerName = (urlPlayerName || localStorage.getItem("dg_player_name") || "").trim().slice(0, 24);
+
+            window.reportMatchResult = (winnerNum, loserNum) => {
+                const isGeneric = (n) => !n || n === "Player 1" || n === "Player 2";
+                const mySeatNum = MEM.seat === "p2" ? 2 : 1;
+                const resolveName = (num) => {
+                    const fromState = num === 1 ? MEM.p1Name : MEM.p2Name;
+                    if (!isGeneric(fromState)) return fromState;
+                    if (playerName && (MEM.mode === "solo" ? num === 1 : num === mySeatNum)) return playerName;
+                    return num === 1 ? "Player 1" : (MEM.mode === "solo" ? "" : "Player 2");
+                };
+                fetch("/api/leaderboard", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        winnerName: resolveName(winnerNum),
+                        loserName: resolveName(loserNum),
+                        gameType: "memory"
+                    })
+                }).catch(() => {});
+            };
+
+            function updatePresenceUI(online) {
+                if (!presenceBadge) return;
+                if (online >= 2) {
+                    presenceBadge.textContent = `🟢 ${online} Online`;
+                    presenceBadge.style.color = "#34D399";
+                } else {
+                    presenceBadge.textContent = `🟡 ${online} Online (Waiting...)`;
+                    presenceBadge.style.color = "#FCBC45";
+                }
+            }
+
+            let pollingStarted = false;
+            let lastStateHash = null;
+            function startHttpPolling() {
+                if (pollingStarted) return;
+                pollingStarted = true;
+                const apiUrl = `/api/room/${encodeURIComponent(roomId)}`;
+
+                async function pollRoom() {
+                    try {
+                        const qs = new URLSearchParams({ gameType: "memory", playerId });
+                        if (playerName) qs.set("playerName", playerName);
+                        const res = await fetch(`${apiUrl}?${qs.toString()}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const nameChanged = (data.p1Name && data.p1Name !== MEM.p1Name) || (data.p2Name && data.p2Name !== MEM.p2Name);
+                        if (data.p1Name) MEM.p1Name = data.p1Name;
+                        if (data.p2Name) MEM.p2Name = data.p2Name;
+                        updatePresenceUI(data.online || 1);
+                        if (data.state) {
+                            const nextHash = JSON.stringify(data.state);
+                            if (nextHash !== lastStateHash || nameChanged) {
+                                lastStateHash = nextHash;
+                                window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                                    detail: { gameType: "memory", state: data.state }
+                                }));
+                            }
+                        } else if (data.seat === "p1" && MEM.p1Id !== playerId) {
+                            MEM.p1Id = playerId;
+                            updateSeatBadge();
+                            memRender();
+                        } else if (data.seat === "p2" && MEM.p2Id !== playerId) {
+                            MEM.p2Id = playerId;
+                            updateSeatBadge();
+                            memRender();
+                        } else if (nameChanged) {
+                            memRender();
+                        }
+                    } catch (e) {}
+                }
+
+                window.discordSync = (_gameType, state) => {
+                    lastStateHash = JSON.stringify(state);
+                    fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ gameType: "memory", state })
+                    }).catch(() => {});
+                };
+
+                pollRoom();
+                setInterval(pollRoom, 1500);
+            }
+
+            const isInsideDiscord = new URLSearchParams(window.location.search).has("frame_id");
+            if (isInsideDiscord || typeof io !== "function") {
+                startHttpPolling();
+                return;
+            }
+
+            const socket = io(window.location.origin, { transports: ["polling", "websocket"] });
+            const fallbackTimer = setTimeout(() => {
+                if (!socket.connected) startHttpPolling();
+            }, 2500);
+
+            socket.on("connect", () => {
+                clearTimeout(fallbackTimer);
+                socket.emit("join-room", { roomId, gameType: "memory", playerId, playerName });
+            });
+
+            socket.on("room-init", (data) => {
+                if (!data) return;
+                if (data.p1Name) MEM.p1Name = data.p1Name;
+                if (data.p2Name) MEM.p2Name = data.p2Name;
+                updatePresenceUI(data.online || 1);
+                if (data.state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "memory", state: data.state }
+                    }));
+                } else if (data.seat === "p1") {
+                    MEM.p1Id = playerId;
+                    updateSeatBadge();
+                    memRender();
+                } else if (data.seat === "p2") {
+                    MEM.p2Id = playerId;
+                    updateSeatBadge();
+                    memRender();
+                }
+            });
+
+            socket.on("presence", (data) => {
+                if (data) updatePresenceUI(data.online || 1);
+            });
+
+            socket.on("state-update", (state) => {
+                if (state) {
+                    window.dispatchEvent(new CustomEvent("discord-pvp-update", {
+                        detail: { gameType: "memory", state }
+                    }));
+                }
+            });
+
+            window.discordSync = (_gameType, state) => {
+                socket.emit("state-update", state);
+            };
+        })();
+    </script>
+</body>
+</html>
