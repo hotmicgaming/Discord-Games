@@ -355,21 +355,9 @@
             const statusEl = document.getElementById('lb-status');
             const bodyEl = document.getElementById('lb-body');
             try {
-                const res = await fetch(`${REST_URL}?instance_id=eq.community-leaderboard&select=*`, {
-                    method: 'GET',
-                    headers: HEADERS
-                });
+                const res = await fetch('/api/leaderboard', { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const rows = await res.json();
-                const playersObj = (rows && rows[0] && rows[0].state && rows[0].state.players) || {};
-                const list = Object.entries(playersObj)
-                    .map(([name, stats]) => ({
-                        name,
-                        wins: stats.wins || 0,
-                        games: stats.games || stats.wins || 0,
-                        lastGame: stats.lastGame || '—'
-                    }))
-                    .sort((a, b) => b.wins - a.wins || a.games - b.games);
+                const list = await res.json();
 
                 if (!list.length) {
                     bodyEl.innerHTML = '<tr><td colspan="5" class="lb-empty">No wins recorded yet — finish a match to claim #1!</td></tr>';
@@ -378,10 +366,10 @@
                     bodyEl.innerHTML = list.slice(0, 20).map((p, i) => `
                         <tr>
                             <td class="lb-rank">${medals[i] || `#${i + 1}`}</td>
-                            <td style="font-weight:800;color:#FFFFFF;">${p.name.replace(/[<>&"]/g, '')}</td>
+                            <td style="font-weight:800;color:#FFFFFF;">${String(p.name).replace(/[<>&"]/g, '')}</td>
                             <td class="lb-wins">${p.wins}</td>
                             <td>${p.games}</td>
-                            <td style="color:#9CA3AF;">${p.lastGame}</td>
+                            <td style="color:#9CA3AF;">${String(p.lastGame || '—').replace(/[<>&"]/g, '')}</td>
                         </tr>
                     `).join('');
                 }
@@ -393,6 +381,7 @@
 
         document.getElementById('lb-refresh-btn').onclick = loadLeaderboard;
         loadLeaderboard();
+        setInterval(loadLeaderboard, 10000);
 
         // 3. Live Active Matches (from /api/rooms on server.js)
         async function loadLiveRooms() {
@@ -420,9 +409,13 @@
                     const isFull = r.players >= 2;
                     const label = isFull ? '👀 Spectate Match' : '⚔️ Join as Player 2';
                     const btnBg = isFull ? '#0EA5E9' : '#FF8422';
+                    const p1 = String(r.p1Name || 'Player 1').replace(/[<>&"]/g, '');
+                    const p2 = r.p2Name ? String(r.p2Name).replace(/[<>&"]/g, '') : null;
+                    const matchup = p2 ? `${p1} vs ${p2}` : `${p1} (waiting...)`;
                     return `
                         <a href="${file}?${params.toString()}" style="display:inline-flex;align-items:center;gap:10px;background:#121619;border:1px solid #2A333D;border-radius:12px;padding:10px 14px;font-size:0.8rem;">
                             <span style="font-weight:900;color:#FFFFFF;">🚢 ${r.gameType.toUpperCase()}</span>
+                            <span style="color:#E5E7EB;font-weight:700;">${matchup}</span>
                             <span style="color:#9CA3AF;font-family:monospace;">${r.online} online</span>
                             <span style="background:${btnBg};color:#121619;font-weight:900;padding:4px 10px;border-radius:8px;">${label}</span>
                         </a>
